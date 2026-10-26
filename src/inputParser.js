@@ -72,7 +72,42 @@ function findEncryptedValue(value) {
 }
 
 /**
- * Normalize pasted ciphertext — unwrap JSON wrappers like { "data": "U2FsdGVkX1..." }.
+ * Pull ciphertext out of a pasted API log block, e.g.
+ * [ts] POST /api/payment-gateway
+ * Request: { "data": "U2FsdGVkX1..." }
+ */
+function extractFromLogBlock(value) {
+  const dataMatch = value.match(/"data"\s*:\s*"((?:\\.|[^"\\])*)"/);
+  if (dataMatch?.[1]) {
+    const unescaped = dataMatch[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+    if (looksLikeEncryptedBase64(unescaped)) return collapseWhitespace(unescaped);
+  }
+
+  const cipherMatch = value.match(/U2FsdGVkX1[A-Za-z0-9+/=]+/);
+  if (cipherMatch?.[0]) return cipherMatch[0];
+
+  const reqIdx = value.search(/Request:\s*\{/i);
+  if (reqIdx !== -1) {
+    const jsonStart = value.indexOf('{', reqIdx);
+    if (jsonStart !== -1) {
+      try {
+        // Best-effort: try parsing from Request JSON through end of paste
+        const slice = value.slice(jsonStart);
+        const parsed = JSON.parse(slice);
+        const extracted = findEncryptedValue(parsed);
+        if (extracted) return extracted;
+      } catch {
+        // Ignore — regex paths above usually cover payment-gateway pastes.
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Normalize pasted ciphertext — unwrap JSON wrappers like { "data": "U2FsdGVkX1..." }
+ * and API log blocks (payment-gateway Request.data, etc.).
  * @param {string} raw
  * @returns {{ value: string, cleaned: boolean }}
  */
@@ -91,8 +126,13 @@ export function extractEncryptedInput(raw) {
       const extracted = findEncryptedValue(parsed);
       if (extracted) return { value: extracted, cleaned: true };
     } catch {
-      // Fall through to raw value.
+      // Fall through — may still be a log block with leading header text.
     }
+  }
+
+  if (/Request\s*:/i.test(value) || value.includes(CIPHER_PREFIX) || /^\[[^\]]+\]\s+\w+\s+\S+/m.test(value)) {
+    const fromLog = extractFromLogBlock(value);
+    if (fromLog) return { value: fromLog, cleaned: true };
   }
 
   return { value, cleaned: false };

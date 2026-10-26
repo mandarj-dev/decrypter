@@ -109,23 +109,42 @@ export function extractClientName(entry, payload, payment) {
   return '';
 }
 
+function pickField(...candidates) {
+  for (const value of candidates) {
+    if (value == null || value === '') continue;
+    if (value === '—') continue;
+    return value;
+  }
+  return undefined;
+}
+
 function extractPayment(entry, kind, payload) {
   const res = entry?.response && typeof entry.response === 'object' ? entry.response : {};
-  const d = res.data && typeof res.data === 'object' ? res.data : {};
+  const resData = res.data && typeof res.data === 'object' ? res.data : {};
   const req = asObject(entry?.request) || {};
-  const reqData = asObject(req.data) || payload || {};
+  // payment-gateway often ships only Request: { "data": "U2FsdGVk…" } — after decrypt,
+  // details live on the request payload, not the response.
+  const reqData =
+    asObject(req.data) ||
+    (payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}) ||
+    {};
+  const d = { ...reqData, ...resData };
 
   if (kind === 'pay') {
     return {
-      clientName: d.client_name || d.prefill_client_name || '—',
-      amount: d.amount ?? null,
-      gateway: d.payment_gateway || '—',
-      gatewayOrderId: d.order_id || '—',
-      gatewayUsername: d.payment_gateway_username || '—',
-      createdAt: d.created_at || null,
-      email: d.email || '—',
-      phone: d.phone_no || '—',
-      status: d.status || '—',
+      clientName:
+        pickField(d.client_name, d.prefill_client_name, reqData.client_name, resData.client_name) ||
+        '—',
+      amount: pickField(d.amount, reqData.amount, resData.amount) ?? null,
+      gateway: pickField(d.payment_gateway, d.gateway, reqData.payment_gateway) || '—',
+      gatewayOrderId:
+        pickField(d.order_id, d.gateway_order_id, d.razorpay_order_id, reqData.order_id) || '—',
+      gatewayUsername:
+        pickField(d.payment_gateway_username, d.gateway_username, d.key_id) || '—',
+      createdAt: pickField(d.created_at, d.createdAt, reqData.created_at) || null,
+      email: pickField(d.email, d.prefill_email, reqData.email) || '—',
+      phone: pickField(d.phone_no, d.phone, d.prefill_contact, reqData.phone_no) || '—',
+      status: pickField(d.status, res.status, reqData.status) || '—',
     };
   }
 
@@ -133,13 +152,19 @@ function extractPayment(entry, kind, payload) {
     const signature = res.payment_gateway_signature || '';
     const generatedSignature = res.payment_gateway_generated_signature || '';
     return {
-      transactionId: res.payment_gateway_transaction_id || reqData.razorpay_payment_id || '—',
-      orderId: reqData.order_id || reqData.razorpay_order_id || '—',
-      paymentSource: res.payment_source || '—',
-      capturedSource: res.payment_captured_source || '—',
-      capturedAt: res.payment_captured_at || '—',
-      updatedAt: res.updated_at || '—',
-      payStatus: res.status || '—',
+      transactionId:
+        pickField(
+          res.payment_gateway_transaction_id,
+          reqData.razorpay_payment_id,
+          reqData.payment_id,
+          d.razorpay_payment_id
+        ) || '—',
+      orderId: pickField(reqData.order_id, reqData.razorpay_order_id, d.order_id) || '—',
+      paymentSource: pickField(res.payment_source, d.payment_source) || '—',
+      capturedSource: pickField(res.payment_captured_source, d.payment_captured_source) || '—',
+      capturedAt: pickField(res.payment_captured_at, d.payment_captured_at) || '—',
+      updatedAt: pickField(res.updated_at, d.updated_at) || '—',
+      payStatus: pickField(res.status, d.status) || '—',
       signature,
       generatedSignature,
       sigMatch: Boolean(signature && generatedSignature && signature === generatedSignature),

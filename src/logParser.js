@@ -271,54 +271,81 @@ function responseMeta(response, transportError = '') {
 }
 
 /**
+ * Split log text into entry blocks.
+ * Prefer dash separators when present; otherwise split on `[timestamp] METHOD path` headers
+ * so request-only payment-gateway records still become separate entries.
+ * @param {string} text
+ * @returns {string[]}
+ */
+function splitLogBlocks(text) {
+  const raw = String(text || '').replace(/^\uFEFF/, '');
+  if (!raw.trim()) return [];
+
+  const dashParts = raw
+    .split(/-{20,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  const headerSplitRe = /(?=^\[[^\]]+\]\s+\w+\s+\S+)/m;
+
+  /** @type {string[]} */
+  const blocks = [];
+  for (const part of dashParts) {
+    const pieces = part
+      .split(headerSplitRe)
+      .map((b) => b.trim())
+      .filter(Boolean);
+    if (pieces.length > 1) blocks.push(...pieces);
+    else blocks.push(part);
+  }
+  return blocks;
+}
+
+function parseLogBlock(block, index, source) {
+  const firstLine = (block.split(/\r?\n/)[0] || '').trim();
+  const header = firstLine.match(HEADER_RE);
+
+  const request = findSectionJson(block, 'Request');
+  const { response, transportError } = parseResponseSection(block);
+  const outcome = classifyLogStatus(response, { transportError });
+  const meta = responseMeta(response, transportError);
+
+  // Keep a synthetic response object so the viewer can show transport failures
+  const normalizedResponse =
+    response ??
+    (transportError
+      ? { success: false, message: transportError, transport_error: true }
+      : null);
+
+  return {
+    id: `${source || 'log'}-${index}-${header?.[1] || index}`,
+    index,
+    source,
+    timestamp: header?.[1] || '',
+    method: header?.[2] || '',
+    path: header?.[3] || '',
+    request,
+    response: normalizedResponse,
+    userAgent: metaLine(block, 'User Agent'),
+    url: metaLine(block, 'URL'),
+    sessionId: metaLine(block, 'Session ID'),
+    encryptedCount: countEncrypted(request) + countEncrypted(normalizedResponse),
+    outcome,
+    statusCode: meta.statusCode,
+    statusMessage: meta.statusMessage,
+    transportError: transportError || '',
+    raw: block,
+  };
+}
+
+/**
  * Parse an API log file into structured entries.
  * @param {string} text
  * @param {{ source?: string }} [opts]
  * @returns {Array<object>}
  */
 export function parseApiLogs(text, { source = '' } = {}) {
-  const blocks = String(text || '')
-    .split(/-{20,}/)
-    .map((b) => b.trim())
-    .filter(Boolean);
-
-  return blocks.map((block, index) => {
-    const firstLine = block.split('\n')[0] || '';
-    const header = firstLine.match(HEADER_RE);
-
-    const request = findSectionJson(block, 'Request');
-    const { response, transportError } = parseResponseSection(block);
-    const outcome = classifyLogStatus(response, { transportError });
-    const meta = responseMeta(response, transportError);
-
-    // Keep a synthetic response object so the viewer can show transport failures
-    const normalizedResponse =
-      response ??
-      (transportError
-        ? { success: false, message: transportError, transport_error: true }
-        : null);
-
-    return {
-      id: `${source || 'log'}-${index}-${header?.[1] || index}`,
-      index,
-      source,
-      timestamp: header?.[1] || '',
-      method: header?.[2] || '',
-      path: header?.[3] || '',
-      request,
-      response: normalizedResponse,
-      userAgent: metaLine(block, 'User Agent'),
-      url: metaLine(block, 'URL'),
-      sessionId: metaLine(block, 'Session ID'),
-      encryptedCount:
-        countEncrypted(request) + countEncrypted(normalizedResponse),
-      outcome,
-      statusCode: meta.statusCode,
-      statusMessage: meta.statusMessage,
-      transportError: transportError || '',
-      raw: block,
-    };
-  });
+  return splitLogBlocks(text).map((block, index) => parseLogBlock(block, index, source));
 }
 
 /**
