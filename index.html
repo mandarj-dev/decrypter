@@ -84,7 +84,10 @@
                 <span class="field-label">Secret Key</span>
                 <div class="key-row">
                   <input type="password" id="key" class="input" autocomplete="off" placeholder="Enter secret key…" required />
-                  <button type="button" class="btn-icon" id="toggle-key" title="Show/hide key">Show</button>
+                  <div class="key-row-actions">
+                    <button type="button" class="btn-icon" id="paste-key" title="Paste secret key from clipboard">Paste</button>
+                    <button type="button" class="btn-icon" id="toggle-key" title="Show/hide key">Show</button>
+                  </div>
                 </div>
               </label>
 
@@ -192,11 +195,14 @@
           <p>Inspect API request logs, decrypt payloads, and triage failures.</p>
         </div>
         <div class="lr-topbar-actions" id="logs-toolbar-actions">
-          <label class="logs-key-field">
+          <label class="logs-key-field" id="logs-key-field">
             <span class="visually-hidden">Secret key</span>
             <div class="key-row">
               <input type="password" id="log-key" autocomplete="off" placeholder="Secret key…" />
-              <button type="button" class="btn-icon" id="toggle-log-key" title="Show/hide key">Show</button>
+              <div class="key-row-actions">
+                <button type="button" class="btn-icon" id="paste-log-key" title="Paste secret key from clipboard">Paste</button>
+                <button type="button" class="btn-icon" id="toggle-log-key" title="Show/hide key">Show</button>
+              </div>
             </div>
           </label>
           <input type="file" id="log-file-input" accept=".txt,text/plain,.log" multiple hidden />
@@ -236,6 +242,10 @@
               <p class="upload-dragger-sub">.txt or .log · multiple files · then Parse</p>
             </div>
             <div class="uploaded-files" id="uploaded-files" hidden></div>
+            <div class="lr-parse-bar" id="lr-parse-bar">
+              <div class="lr-parse-key-slot" id="lr-parse-key-slot"></div>
+              <button type="button" class="btn btn-primary" id="parse-from-files-btn" disabled>Parse Logs</button>
+            </div>
             <div class="lr-empty-hints">
               <div class="lr-hint">
                 <span class="lr-hint-k">1</span>
@@ -243,7 +253,7 @@
               </div>
               <div class="lr-hint">
                 <span class="lr-hint-k">2</span>
-                <span>Add the AES secret key if payloads are encrypted</span>
+                <span>Paste the AES secret key next to Parse if payloads are encrypted</span>
               </div>
               <div class="lr-hint">
                 <span class="lr-hint-k">3</span>

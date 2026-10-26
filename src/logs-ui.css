@@ -93,7 +93,7 @@ body.mode-logs .workspace-panel.logs-workspace {
 }
 
 .logs-key-field {
-  width: min(210px, 40vw);
+  width: min(280px, 48vw);
 }
 
 /* ── Alert banner ── */
@@ -346,6 +346,32 @@ body.mode-logs .workspace-panel.logs-workspace {
   display: flex;
   justify-content: flex-end;
   padding-top: 0.25rem;
+}
+
+.lr-parse-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.lr-parse-bar[hidden] {
+  display: none !important;
+}
+
+.lr-parse-key-slot {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.lr-parse-key-slot .logs-key-field {
+  display: block;
+  width: 100%;
+}
+
+.lr-parse-bar #parse-from-files-btn {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .lr-empty-hints {

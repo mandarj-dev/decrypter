@@ -929,7 +929,7 @@ body.mode-decrypt #mode-logs-panel {
 }
 
 .logs-key-field {
-  width: min(220px, 42vw);
+  width: min(280px, 48vw);
 }
 
 .logs-key-field .key-row input {
@@ -2231,7 +2231,22 @@ textarea {
 }
 
 .key-row input {
-  padding-right: 3.5rem;
+  padding-right: 6.75rem;
+}
+
+.key-row-actions {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.key-row-actions .btn-icon {
+  position: static;
+  transform: none;
 }
 
 .btn-icon {

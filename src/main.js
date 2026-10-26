@@ -711,6 +711,34 @@ function flashCopySuccess(btn) {
   }, 1400);
 }
 
+const logsKeyField = $('#logs-key-field');
+const lrParseBar = $('#lr-parse-bar');
+const lrParseKeySlot = $('#lr-parse-key-slot');
+const parseFromFilesBtn = $('#parse-from-files-btn');
+
+function mountLogsKeyField(target) {
+  if (!logsKeyField || !target) return;
+  if (logsKeyField.parentElement !== target) target.appendChild(logsKeyField);
+}
+
+function syncLogsKeyMount() {
+  const hasParsed = logEntries.length > 0;
+  const toolbar = $('#logs-toolbar-actions');
+  if (hasParsed) {
+    // Keep key with log tools after parse (float tray / topbar).
+    mountLogsKeyField(toolbar);
+    if (lrParseBar) lrParseBar.hidden = true;
+  } else {
+    mountLogsKeyField(lrParseKeySlot);
+    if (lrParseBar) lrParseBar.hidden = false;
+  }
+}
+
+function syncParseButtonsDisabled() {
+  const disabled = Boolean(logParseBtn?.disabled);
+  if (parseFromFilesBtn) parseFromFilesBtn.disabled = disabled;
+}
+
 function syncLogsWorkspaceState() {
   const hasParsed = logEntries.length > 0;
   logsMain?.classList.toggle('has-content', hasParsed);
@@ -718,7 +746,9 @@ function syncLogsWorkspaceState() {
     logsEmptyState.hidden = hasParsed;
     logsEmptyState.classList.toggle('show-files', uploadedFiles.size > 0 && !hasParsed);
   }
+  syncLogsKeyMount();
   renderUploadedFileCards();
+  syncParseButtonsDisabled();
 }
 
 function renderUploadedFileCards() {
@@ -731,21 +761,17 @@ function renderUploadedFileCards() {
   }
 
   uploadedFilesEl.hidden = false;
-  uploadedFilesEl.innerHTML =
-    files
-      .map(
-        (file) => `
+  uploadedFilesEl.innerHTML = files
+    .map(
+      (file) => `
     <div class="file-card">
       <span class="file-card-check" aria-hidden="true">✓</span>
       <span class="file-card-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
       <span class="file-card-size">${escapeHtml(formatBytes(file.size))}</span>
       <button type="button" class="file-card-remove" data-remove-file="${escapeHtml(file.name)}" aria-label="Remove ${escapeHtml(file.name)}">×</button>
     </div>`
-      )
-      .join('') +
-    `<div class="uploaded-files-actions">
-      <button type="button" class="btn btn-primary" id="parse-from-files-btn"${logParseBtn?.disabled ? ' disabled' : ''}>Parse Logs</button>
-    </div>`;
+    )
+    .join('');
 }
 
 function setMode(mode) {
@@ -788,6 +814,34 @@ function syncSharedSecretKey(direction) {
   if (!decryptKey || !logKey) return;
   if (direction === 'to-logs') logKey.value = decryptKey.value;
   else decryptKey.value = logKey.value;
+}
+
+function setSharedSecretKey(value, { focus = null } = {}) {
+  const decryptKey = $('#key');
+  const logKey = $('#log-key');
+  const next = String(value ?? '');
+  if (decryptKey) decryptKey.value = next;
+  if (logKey) logKey.value = next;
+  updateFieldStates();
+  if (focus === 'decrypt' && decryptKey) decryptKey.focus();
+  if (focus === 'logs' && logKey) logKey.focus();
+}
+
+async function pasteSecretKey(focus = 'logs') {
+  try {
+    const text = await navigator.clipboard.readText();
+    const key = (text || '').trim();
+    if (!key) {
+      showToast('Clipboard is empty');
+      return false;
+    }
+    setSharedSecretKey(key, { focus });
+    showToast('Secret key pasted');
+    return true;
+  } catch {
+    showToast('Clipboard access denied — paste with Ctrl+V');
+    return false;
+  }
 }
 
 function bindSharedSecretKey() {
@@ -1588,6 +1642,8 @@ async function parseAndDecryptLogs() {
   const secretKey = $('#log-key').value.trim();
   logParseBtn.disabled = true;
   logParseBtn.classList.add('loading');
+  syncParseButtonsDisabled();
+  if (parseFromFilesBtn) parseFromFilesBtn.classList.add('loading');
   setLogStatus('Parsing log files…', 'info');
   setLogsAlert({
     title: 'Parsing logs…',
@@ -1704,6 +1760,7 @@ async function parseAndDecryptLogs() {
   } finally {
     logParseBtn.disabled = uploadedFiles.size === 0;
     logParseBtn.classList.remove('loading');
+    if (parseFromFilesBtn) parseFromFilesBtn.classList.remove('loading');
     updateLogFileUi();
   }
 }
@@ -1882,6 +1939,9 @@ $('#paste-btn').addEventListener('click', async () => {
     showToast('Clipboard access denied');
   }
 });
+
+$('#paste-key')?.addEventListener('click', () => pasteSecretKey('decrypt'));
+$('#paste-log-key')?.addEventListener('click', () => pasteSecretKey('logs'));
 
 $('#toggle-key').addEventListener('click', () => {
   const input = $('#key');
@@ -2282,6 +2342,7 @@ function bumpFloatChrome() {
 }
 
 mountFloatChromeSlots();
+syncLogsKeyMount();
 bumpFloatChrome();
 
 floatFab?.addEventListener('click', () => {
