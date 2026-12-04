@@ -21,7 +21,7 @@ import {
   clearHistory,
   formatTime,
 } from './history.js';
-import { API_ROUTES } from './apiRoutes.js';
+import { API_ROUTES, API_ROUTE_GROUPS } from './apiRoutes.js';
 import { parseApiLogs, decryptLogEntry } from './logParser.js';
 import { buildLogView, kindLabel } from './logView.js';
 import { enrichLogEntry, getCachedView } from './logEnrich.js';
@@ -962,16 +962,46 @@ function methodBadgeClass(method) {
 }
 
 function renderApiRoutes(highlightMasked = '') {
-  apiRoutesTbody.innerHTML = API_ROUTES.map((route, index) => {
-    const highlighted = highlightMasked && route.masked.includes(highlightMasked);
-    return `
-      <tr class="${highlighted ? 'highlight' : ''}" data-masked="${escapeHtml(route.masked)}">
-        <td>${index + 1}</td>
-        <td><code class="api-route-masked">${escapeHtml(route.masked)}</code></td>
-        <td><span class="method-badge ${methodBadgeClass(route.method)}">${route.method}</span></td>
+  const parts = [];
+  let index = 0;
+
+  for (const group of API_ROUTE_GROUPS) {
+    const routes = API_ROUTES.filter((r) => r.group === group.id);
+    if (!routes.length) continue;
+
+    parts.push(`
+      <tr class="api-routes-banner" data-group="${escapeHtml(group.id)}">
+        <td colspan="4">
+          <span class="api-routes-banner-label">${escapeHtml(group.label)}</span>
+          <span class="api-routes-banner-count">${routes.length}</span>
+        </td>
+      </tr>`);
+
+    for (const route of routes) {
+      index += 1;
+      const highlighted =
+        highlightMasked && route.masked.includes(highlightMasked);
+      const methodHtml = route.method
+        ? `<span class="method-badge ${methodBadgeClass(route.method)}">${escapeHtml(route.method)}</span>`
+        : `<span class="method-badge method-other">—</span>`;
+      const nameHtml = route.name
+        ? `<div class="api-route-name">${escapeHtml(route.name)}</div>`
+        : '';
+
+      parts.push(`
+      <tr class="${highlighted ? 'highlight' : ''}" data-masked="${escapeHtml(route.masked)}" data-group="${escapeHtml(group.id)}">
+        <td>${index}</td>
+        <td>
+          <code class="api-route-masked">${escapeHtml(route.masked)}</code>
+          ${nameHtml}
+        </td>
+        <td>${methodHtml}</td>
         <td><code class="api-route-original">${escapeHtml(route.original)}</code></td>
-      </tr>`;
-  }).join('');
+      </tr>`);
+    }
+  }
+
+  apiRoutesTbody.innerHTML = parts.join('');
 }
 
 function setApiDrawerOpen(open, { highlight = '' } = {}) {

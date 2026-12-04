@@ -53,13 +53,22 @@ export function decryptAES(encryptedData, secretKey) {
       padding: CryptoJS.pad.Pkcs7,
     });
 
-    const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
+    // Wrong key → garbage bytes; CryptoJS Utf8 encoder throws "Malformed UTF-8 data"
+    // instead of a useful invalid-key error.
+    let decryptedText;
+    try {
+      decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
+    } catch {
+      throw new Error('invalid key or corrupted data');
+    }
     if (!decryptedText) {
-      throw new Error('Decryption failed - invalid key or corrupted data');
+      throw new Error('invalid key or corrupted data');
     }
 
     return decryptedText;
   } catch (error) {
-    throw new Error(`Decryption failed: ${error.message}`);
+    const msg = error.message || 'unknown error';
+    if (msg.includes('Decryption failed:')) throw error;
+    throw new Error(`Decryption failed: ${msg}`);
   }
 }
