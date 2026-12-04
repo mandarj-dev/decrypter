@@ -54,7 +54,13 @@ const apiDrawer = $('#api-drawer');
 const apiDrawerBackdrop = $('#api-drawer-backdrop');
 const apiDrawerTab = $('#api-drawer-tab');
 const apiDrawerClose = $('#api-drawer-close');
+const apiRoutesTabs = $('#api-routes-tabs');
 const apiRoutesTbody = $('#api-routes-tbody');
+const apiRoutesSearch = $('#api-routes-search');
+const apiRoutesShown = $('#api-routes-shown');
+const apiRoutesBase = $('#api-routes-base');
+let activeApiRouteGroup = API_ROUTE_GROUPS[0]?.id || 'SF';
+let apiRoutesQuery = '';
 const decryptPanel = $('#mode-decrypt-panel');
 const logsPanel = $('#mode-logs-panel');
 const chromeLogsToolbar = $('#chrome-logs-toolbar');
@@ -128,6 +134,8 @@ function setOutput(text) {
   if (outputEl) outputEl.textContent = value;
   if (preEl) preEl.classList.toggle('empty', !value);
   setJsonText(value);
+  const rawEl = $('#jv-raw');
+  if (rawEl) rawEl.textContent = value;
 }
 
 function getOutput() {
@@ -651,7 +659,8 @@ function showToast(msg, ms = 2400) {
 
 function setStatus(msg, type = 'ready') {
   statusText.textContent = msg;
-  statusBar.className = 'status-bar' + (type ? ` ${type}` : '');
+  statusBar.className = 'status-bar panel-status' + (type ? ` ${type}` : '');
+  statusBar.dataset.tone = type || 'ready';
 }
 
 function setLogStatus(msg, type = 'ready') {
@@ -695,7 +704,7 @@ function setBusy(loading) {
   decryptBtn.disabled = loading;
   decryptBtn.classList.toggle('loading', loading);
   decryptBtn.classList.toggle('btn-loading', loading);
-  if (!loading) decryptBtn.textContent = 'Decrypt';
+  if (!loading) decryptBtn.textContent = 'Decrypt · Ctrl + Enter';
   if (loading) setStatus('Decrypting response…', 'info');
 }
 
@@ -774,6 +783,26 @@ function renderUploadedFileCards() {
     .join('');
 }
 
+function syncTopNavActive() {
+  const apiOpen = apiDrawer?.classList.contains('open');
+  document.querySelectorAll('.top-nav-tab').forEach((btn) => {
+    const isApi = btn.id === 'api-drawer-tab';
+    const active = isApi
+      ? apiOpen
+      : !apiOpen && btn.dataset.mode === currentMode;
+    btn.classList.toggle('active', active);
+    if (btn.dataset.mode) {
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    } else if (isApi) {
+      btn.setAttribute('aria-expanded', apiOpen ? 'true' : 'false');
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    }
+  });
+}
+
 function setMode(mode) {
   currentMode = mode === 'logs' ? 'logs' : 'decrypt';
   const isLogs = currentMode === 'logs';
@@ -792,6 +821,7 @@ function setMode(mode) {
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
+  syncTopNavActive();
 
   document.title = isLogs ? 'Log Reader — Decryption & Log Reader' : 'Decryption & Log Reader';
 
@@ -944,14 +974,18 @@ function escapeHtml(str) {
 }
 
 function updateFieldStates() {
-  $('#key').closest('.field').classList.toggle('field-filled', !!$('#key').value.trim());
-  $('#data').closest('.field').classList.toggle('field-filled', !!$('#data').value.trim());
+  const keyFilled = !!$('#key')?.value.trim();
+  const dataFilled = !!$('#data')?.value.trim();
+  $('#key')?.closest('.field')?.classList.toggle('field-filled', keyFilled);
+  $('#data')?.closest('.field')?.classList.toggle('field-filled', dataFilled);
+  if (decryptBtn && !busy) decryptBtn.disabled = !(keyFilled && dataFilled);
 }
 
 function setHistoryOpen(open) {
-  historyPanel.classList.toggle('open', open);
-  historyBody.hidden = !open;
-  historyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  historyPanel?.classList.toggle('open', open);
+  if (historyBody) historyBody.hidden = !open;
+  historyToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open && currentMode !== 'decrypt') setMode('decrypt');
 }
 
 function methodBadgeClass(method) {
@@ -961,42 +995,108 @@ function methodBadgeClass(method) {
   return 'method-other';
 }
 
+function setApiRouteGroup(groupId, { highlight = '', focusTab = false } = {}) {
+  const next = API_ROUTE_GROUPS.some((g) => g.id === groupId)
+    ? groupId
+    : API_ROUTE_GROUPS[0]?.id || 'SF';
+  activeApiRouteGroup = next;
+  renderApiRoutes(highlight);
+  if (focusTab) {
+    apiRoutesTabs
+      ?.querySelector(`[data-group="${next}"]`)
+      ?.focus();
+  }
+}
+
+function routeSectionKey(route) {
+  if (route.name) return route.name.split('.')[0] || 'Other';
+  if (route.method) return route.method;
+  return 'Routes';
+}
+
+function routeMatchesQuery(route, query) {
+  if (!query) return true;
+  const hay = `${route.masked} ${route.original} ${route.name || ''} ${route.method || ''}`.toLowerCase();
+  return hay.includes(query);
+}
+
+function renderApiRouteTabs() {
+  if (!apiRoutesTabs) return;
+  apiRoutesTabs.innerHTML = API_ROUTE_GROUPS.map((group) => {
+    const count = API_ROUTES.filter((r) => r.group === group.id).length;
+    const selected = group.id === activeApiRouteGroup;
+    return `
+      <button
+        type="button"
+        class="api-routes-tab${selected ? ' active' : ''}"
+        role="tab"
+        id="api-routes-tab-${escapeHtml(group.id)}"
+        data-group="${escapeHtml(group.id)}"
+        aria-selected="${selected ? 'true' : 'false'}"
+        tabindex="${selected ? '0' : '-1'}"
+      >${escapeHtml(group.label)} (${count})</button>`;
+  }).join('');
+}
+
 function renderApiRoutes(highlightMasked = '') {
+  renderApiRouteTabs();
+
+  const groupMeta = API_ROUTE_GROUPS.find((g) => g.id === activeApiRouteGroup);
+  if (apiRoutesBase) {
+    apiRoutesBase.innerHTML = groupMeta?.baseUrl
+      ? `Base URL: <strong>${escapeHtml(groupMeta.baseUrl)}</strong>`
+      : '';
+  }
+
+  const q = apiRoutesQuery.trim().toLowerCase();
+  const routes = API_ROUTES.filter(
+    (r) => r.group === activeApiRouteGroup && routeMatchesQuery(r, q)
+  );
+
+  if (apiRoutesShown) {
+    apiRoutesShown.textContent = `${routes.length} shown`;
+  }
+
+  if (!routes.length) {
+    apiRoutesTbody.innerHTML =
+      '<tr><td colspan="3" class="api-routes-empty">No routes match that search.</td></tr>';
+    return;
+  }
+
+  const sections = new Map();
+  for (const route of routes) {
+    const key = routeSectionKey(route);
+    if (!sections.has(key)) sections.set(key, []);
+    sections.get(key).push(route);
+  }
+
   const parts = [];
-  let index = 0;
-
-  for (const group of API_ROUTE_GROUPS) {
-    const routes = API_ROUTES.filter((r) => r.group === group.id);
-    if (!routes.length) continue;
-
+  for (const [section, items] of sections) {
     parts.push(`
-      <tr class="api-routes-banner" data-group="${escapeHtml(group.id)}">
-        <td colspan="4">
-          <span class="api-routes-banner-label">${escapeHtml(group.label)}</span>
-          <span class="api-routes-banner-count">${routes.length}</span>
-        </td>
+      <tr class="api-routes-section">
+        <td colspan="3">${escapeHtml(section)}</td>
       </tr>`);
 
-    for (const route of routes) {
-      index += 1;
+    for (const route of items) {
       const highlighted =
         highlightMasked && route.masked.includes(highlightMasked);
-      const methodHtml = route.method
-        ? `<span class="method-badge ${methodBadgeClass(route.method)}">${escapeHtml(route.method)}</span>`
-        : `<span class="method-badge method-other">—</span>`;
       const nameHtml = route.name
         ? `<div class="api-route-name">${escapeHtml(route.name)}</div>`
-        : '';
+        : route.method
+          ? `<div class="api-route-name">${escapeHtml(route.method)}</div>`
+          : '';
+      const copyValue = route.name || route.masked;
 
       parts.push(`
-      <tr class="${highlighted ? 'highlight' : ''}" data-masked="${escapeHtml(route.masked)}" data-group="${escapeHtml(group.id)}">
-        <td>${index}</td>
+      <tr class="${highlighted ? 'highlight' : ''}" data-masked="${escapeHtml(route.masked)}" data-group="${escapeHtml(route.group)}">
         <td>
           <code class="api-route-masked">${escapeHtml(route.masked)}</code>
           ${nameHtml}
         </td>
-        <td>${methodHtml}</td>
         <td><code class="api-route-original">${escapeHtml(route.original)}</code></td>
+        <td>
+          <button type="button" class="api-route-copy" data-copy-route="${escapeHtml(copyValue)}">Copy</button>
+        </td>
       </tr>`);
     }
   }
@@ -1011,8 +1111,13 @@ function setApiDrawerOpen(open, { highlight = '' } = {}) {
   apiDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
   apiDrawerTab?.setAttribute('aria-expanded', open ? 'true' : 'false');
   document.body.style.overflow = open ? 'hidden' : '';
+  syncTopNavActive();
 
   if (open) {
+    if (highlight) {
+      const match = API_ROUTES.find((r) => r.masked.includes(highlight));
+      if (match) activeApiRouteGroup = match.group;
+    }
     renderApiRoutes(highlight);
     if (highlight) {
       requestAnimationFrame(() => {
@@ -1020,7 +1125,7 @@ function setApiDrawerOpen(open, { highlight = '' } = {}) {
         row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       });
     }
-    apiDrawerClose.focus();
+    apiRoutesSearch?.focus();
   }
 }
 
@@ -1118,7 +1223,7 @@ async function runDecrypt() {
     }
 
     const kb = (new Blob([getOutput()]).size / 1024).toFixed(1);
-    setStatus(`Decryption successful · ${kb} KB`, 'success');
+    setStatus('Decrypted successfully', 'success');
     showToast('Decrypted successfully');
     $('#jv-tree')?.focus();
   } catch (error) {
@@ -1871,6 +1976,20 @@ $('#wrap-btn')?.addEventListener('click', () => {
 $('#jv-expand-btn')?.addEventListener('click', () => expandAll());
 $('#jv-collapse-btn')?.addEventListener('click', () => collapseAll());
 
+function setJsonViewMode(mode) {
+  const raw = mode === 'raw';
+  document.body.classList.toggle('jv-raw-mode', raw);
+  $('#jv-view-tree')?.setAttribute('aria-pressed', raw ? 'false' : 'true');
+  $('#jv-view-raw')?.setAttribute('aria-pressed', raw ? 'true' : 'false');
+  const rawEl = $('#jv-raw');
+  const treeEl = $('#jv-tree');
+  if (rawEl) rawEl.hidden = !raw;
+  if (treeEl) treeEl.hidden = raw;
+}
+
+$('#jv-view-tree')?.addEventListener('click', () => setJsonViewMode('tree'));
+$('#jv-view-raw')?.addEventListener('click', () => setJsonViewMode('raw'));
+
 function closeJsonMenu() {
   const menu = $('#jv-more-menu');
   const btn = $('#jv-more-btn');
@@ -2040,11 +2159,11 @@ clearHistoryBtn.addEventListener('click', () => {
   showToast('History cleared');
 });
 
-historyToggle.addEventListener('click', () => {
-  setHistoryOpen(!historyPanel.classList.contains('open'));
+historyToggle?.addEventListener('click', () => {
+  setHistoryOpen(!historyPanel?.classList.contains('open'));
 });
 
-apiDrawerTab.addEventListener('click', () => {
+apiDrawerTab?.addEventListener('click', () => {
   const opening = !apiDrawer.classList.contains('open');
   if (opening) {
     history.replaceState(null, '', '#api-routes');
@@ -2053,6 +2172,46 @@ apiDrawerTab.addEventListener('click', () => {
     history.replaceState(null, '', location.pathname);
     setApiDrawerOpen(false);
   }
+});
+
+apiRoutesSearch?.addEventListener('input', () => {
+  apiRoutesQuery = apiRoutesSearch.value || '';
+  renderApiRoutes();
+});
+
+apiRoutesTbody?.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-copy-route]');
+  if (!btn) return;
+  const value = btn.getAttribute('data-copy-route') || '';
+  try {
+    await navigator.clipboard.writeText(value);
+    flashCopySuccess(btn);
+    showToast('Copied');
+  } catch {
+    showToast('Copy failed');
+  }
+});
+
+apiRoutesTabs?.addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-group]');
+  if (!tab || !apiRoutesTabs.contains(tab)) return;
+  setApiRouteGroup(tab.dataset.group);
+});
+
+apiRoutesTabs?.addEventListener('keydown', (e) => {
+  const tabs = [...(apiRoutesTabs?.querySelectorAll('[role="tab"]') || [])];
+  const current = tabs.indexOf(document.activeElement);
+  if (current < 0) return;
+
+  let next = -1;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (current + 1) % tabs.length;
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (current - 1 + tabs.length) % tabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = tabs.length - 1;
+  if (next < 0) return;
+
+  e.preventDefault();
+  setApiRouteGroup(tabs[next].dataset.group, { focusTab: true });
 });
 
 apiDrawerClose.addEventListener('click', () => {
@@ -2123,6 +2282,10 @@ document.addEventListener('click', (e) => {
   const modeBtn = e.target.closest('.mode-option[data-mode]');
   if (modeBtn) {
     e.preventDefault();
+    if (apiDrawer?.classList.contains('open')) {
+      history.replaceState(null, '', location.pathname);
+      setApiDrawerOpen(false);
+    }
     setMode(modeBtn.dataset.mode);
   }
 });
@@ -2339,9 +2502,7 @@ const workspaceSwitch = $('#workspace-switch');
 const logsToolbarActions = $('#logs-toolbar-actions');
 
 function mountFloatChromeSlots() {
-  if (floatSlotModes && workspaceSwitch && workspaceSwitch.parentElement !== floatSlotModes) {
-    floatSlotModes.appendChild(workspaceSwitch);
-  }
+  // Top chrome owns Decrypt / Log Reader / API Routes — do not relocate workspaceSwitch.
   if (floatSlotLogs && logsToolbarActions && logsToolbarActions.parentElement !== floatSlotLogs) {
     floatSlotLogs.appendChild(logsToolbarActions);
   }
@@ -2533,5 +2694,6 @@ syncApiDrawerFromHash();
 updateFieldStates();
 updateLogFileUi();
 setMode('decrypt');
-setStatus('Ready — enter your secret key and encrypted data', 'ready');
+setStatus('Enter a key and data to enable Decrypt.', 'ready');
+setJsonViewMode('tree');
 $('#data').focus();

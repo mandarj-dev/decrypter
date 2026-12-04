@@ -7,11 +7,8 @@
   <meta name="theme-color" content="#090a0d" />
   <title>Decryption &amp; Log Reader</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-    rel="stylesheet"
-  />
   <link rel="stylesheet" href="/src/style.css" />
+  <link rel="stylesheet" href="/src/design.css" />
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then((regs) => {
@@ -23,51 +20,31 @@
     }
   </script>
 </head>
-<body class="mode-decrypt chrome-float">
-  <!-- ── Application header (hidden when chrome-float; API Routes lives in float tray) ── -->
-  <header class="app-header" id="app-chrome">
-    <div class="app-header-left">
-      <div class="app-mark" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <rect x="5" y="11" width="14" height="10" rx="2" />
-          <path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round" />
-        </svg>
-      </div>
-      <div class="app-titles">
-        <h1 class="app-title">Decryption &amp; Log Reader</h1>
-        <p class="app-tagline">Decrypt encrypted responses and inspect API logs</p>
-      </div>
-    </div>
-    <div class="app-header-right">
-      <div class="app-status-chip" title="Local browser tool — no server">
-        <span class="status-live-dot" aria-hidden="true"></span>
-        <span class="app-clock" id="logs-clock">00:00:00</span>
-      </div>
-    </div>
-  </header>
-
-  <!-- ── Workspace switcher (relocated into float tray when chrome-float) ── -->
-  <nav class="workspace-nav" id="workspace-nav" aria-label="Workspace">
-    <div class="workspace-switch" id="workspace-switch" role="group" aria-label="Tool mode">
-      <button type="button" class="workspace-tab mode-option active" data-mode="decrypt" aria-pressed="true">
-        <span class="tab-ico" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="5" y="11" width="14" height="10" rx="2" />
-            <path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round" />
-          </svg>
-        </span>
+<body class="mode-decrypt">
+  <header class="top-chrome" id="top-chrome">
+    <nav class="top-nav" id="workspace-switch" aria-label="Tools">
+      <button type="button" class="top-nav-tab mode-option active" data-mode="decrypt" aria-current="page" aria-pressed="true">
         Decrypt
       </button>
-      <button type="button" class="workspace-tab mode-option" data-mode="logs" aria-pressed="false">
-        <span class="tab-ico" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round" />
-          </svg>
-        </span>
+      <button type="button" class="top-nav-tab mode-option" data-mode="logs" aria-pressed="false">
         Log Reader
       </button>
+      <button type="button" class="top-nav-tab" id="api-drawer-tab" aria-controls="api-drawer" aria-expanded="false" title="API Routes">
+        API Routes
+      </button>
+    </nav>
+    <button type="button" class="top-nav-history" id="history-toggle" aria-expanded="false" aria-controls="history-body">
+      Session history (<span id="history-count">0</span>)
+    </button>
+  </header>
+
+  <!-- Legacy chrome hooks kept for clock / float log tools -->
+  <header class="app-header" id="app-chrome" hidden>
+    <div class="app-header-right">
+      <span class="app-clock" id="logs-clock">00:00:00</span>
     </div>
-  </nav>
+  </header>
+  <nav class="workspace-nav" id="workspace-nav" hidden aria-hidden="true"></nav>
 
   <div class="app-shell">
     <!-- ════════ Decrypt workspace ════════ -->
@@ -91,27 +68,27 @@
                 </div>
               </label>
 
-              <label class="field">
-                <span class="field-label">Encrypted Data <small class="field-badge">BASE64</small></span>
+              <label class="field" style="flex:1;min-height:0">
+                <span class="field-data-head">
+                  <span class="field-label">Encrypted Data <span class="field-badge">(Base64)</span></span>
+                  <button type="button" class="btn-icon" id="paste-btn" title="Paste encrypted data">Paste</button>
+                </span>
                 <div class="drop-zone" id="drop-zone">
-                  <textarea id="data" class="textarea encrypted-input" rows="5" placeholder="Paste encrypted data…" required></textarea>
+                  <textarea id="data" class="textarea encrypted-input" rows="8" placeholder="Paste encrypted data…" required></textarea>
                 </div>
               </label>
 
               <div class="actions decrypt-actions">
                 <button class="btn btn-primary btn-block" type="submit" id="decrypt-btn">
-                  Decrypt
+                  Decrypt · Ctrl + Enter
                 </button>
-                <div class="actions-secondary">
-                  <button class="btn btn-secondary" type="button" id="paste-btn">Paste</button>
-                  <button class="btn btn-secondary btn-danger" type="button" id="clear-btn">Clear</button>
-                </div>
+                <button class="btn btn-secondary" type="button" id="clear-btn">Clear</button>
               </div>
             </form>
           </div>
-          <footer class="status-bar panel-status" id="status-bar">
+          <footer class="status-bar panel-status" id="status-bar" data-tone="ready">
             <span class="status-dot" id="status-dot" aria-hidden="true"></span>
-            <span id="status-text">Ready — enter your secret key and encrypted data</span>
+            <span id="status-text">Enter a key and data to enable Decrypt.</span>
             <span class="status-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
           </footer>
         </section>
@@ -126,15 +103,19 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3" stroke-linecap="round"/></svg>
                   </button>
                   <label class="jv-search" id="jv-search-wrap">
-                    <span class="visually-hidden">Search JSON</span>
-                    <input type="search" id="jv-search" placeholder="Search JSON…" />
+                    <span class="visually-hidden">Search output</span>
+                    <input type="search" id="jv-search" placeholder="Search output" />
                     <button type="button" class="jv-search-clear" id="jv-search-clear" title="Clear search" hidden>×</button>
                   </label>
                   <span class="jv-search-meta" id="jv-search-meta" hidden></span>
                 </div>
+                <div class="jv-view-toggle" role="group" aria-label="Output view">
+                  <button type="button" id="jv-view-tree" aria-pressed="true">Tree</button>
+                  <button type="button" id="jv-view-raw" aria-pressed="false">Raw</button>
+                </div>
+                <button type="button" class="btn btn-sm" id="copy-btn" title="Copy JSON">Copy JSON</button>
                 <button type="button" class="icon-btn" id="jv-expand-btn" title="Expand all" aria-label="Expand all">⊞</button>
                 <button type="button" class="icon-btn" id="jv-collapse-btn" title="Collapse all" aria-label="Collapse all">⊟</button>
-                <button type="button" class="btn btn-sm" id="copy-btn" title="Copy JSON">Copy</button>
                 <div class="jv-menu">
                   <button type="button" class="icon-btn" id="jv-more-btn" title="More actions" aria-haspopup="menu" aria-expanded="false">⋮</button>
                   <div class="jv-menu-panel" id="jv-more-menu" role="menu" hidden>
@@ -156,12 +137,13 @@
           <div class="jv-empty" id="jv-empty">
             <div class="jv-empty-icon" aria-hidden="true">◇</div>
             <p class="jv-empty-title">No decrypted response</p>
-            <p class="jv-empty-sub">Enter your secret key and encrypted data, then click Decrypt.</p>
-            <button type="button" class="btn btn-primary" data-paste-decrypt>Paste &amp; Decrypt</button>
+            <p class="jv-empty-sub">Copy an encrypted response, then paste and decrypt it in one step using the key you entered.</p>
+            <button type="button" class="btn btn-primary" data-paste-decrypt>Paste from clipboard &amp; Decrypt</button>
           </div>
 
           <div class="jv-body" id="jv-body" hidden>
             <div class="jv-tree custom-scroll" id="jv-tree" tabindex="0"></div>
+            <pre class="jv-raw custom-scroll" id="jv-raw" hidden></pre>
           </div>
 
           <footer class="jv-stats" id="jv-stats"></footer>
@@ -172,11 +154,6 @@
       </div>
 
       <section class="history-panel" id="history-panel">
-        <button type="button" class="history-toggle" id="history-toggle" aria-expanded="false">
-          <span>Session history</span>
-          <span class="history-count" id="history-count">0</span>
-          <span class="history-chevron" aria-hidden="true">▾</span>
-        </button>
         <div class="history-body" id="history-body" hidden>
           <div class="history-toolbar">
             <span class="history-label">Click an entry to restore</span>
@@ -393,19 +370,26 @@
   <aside class="api-drawer" id="api-drawer" aria-hidden="true" aria-labelledby="api-drawer-title">
     <header class="api-drawer-header">
       <div>
-        <h2 id="api-drawer-title">Masked API Routes</h2>
-        <p class="api-drawer-subtitle">SF Routes · BTP Routes — frontend calls → original endpoints</p>
+        <h2 id="api-drawer-title">API Routes</h2>
+        <p class="api-drawer-subtitle">Frontend calls → original endpoints</p>
       </div>
       <button type="button" class="api-drawer-close" id="api-drawer-close" aria-label="Close">×</button>
     </header>
+    <div class="api-routes-search-wrap">
+      <input type="search" id="api-routes-search" placeholder="Search by hash, key name or endpoint" aria-label="Search routes" autocomplete="off" />
+    </div>
+    <div class="api-routes-toolbar">
+      <div class="api-routes-tabs" id="api-routes-tabs" role="tablist" aria-label="Route groups"></div>
+      <span class="api-routes-shown" id="api-routes-shown"></span>
+    </div>
+    <div class="api-routes-base" id="api-routes-base"></div>
     <div class="api-drawer-body custom-scroll">
       <table class="api-routes-table">
         <thead>
           <tr>
-            <th scope="col">#</th>
-            <th scope="col">Masked route</th>
-            <th scope="col">Method</th>
+            <th scope="col">Frontend route</th>
             <th scope="col">Original endpoint</th>
+            <th scope="col"><span class="visually-hidden">Copy</span></th>
           </tr>
         </thead>
         <tbody id="api-routes-tbody"></tbody>
@@ -413,15 +397,9 @@
     </div>
   </aside>
 
-  <!-- Center dock: mode switch + API Routes -->
-  <div class="float-dock is-visible" id="float-dock">
+  <div class="float-dock" id="float-dock" hidden>
     <div class="float-pill" id="float-pill" role="toolbar" aria-label="Workspace">
       <div class="float-pill-modes" id="float-slot-modes"></div>
-      <span class="float-pill-divider" aria-hidden="true"></span>
-      <button type="button" class="float-pill-api" id="api-drawer-tab" aria-controls="api-drawer" aria-expanded="false" title="API Routes">
-        <span class="btn-ico" aria-hidden="true">{}</span>
-        <span class="float-pill-api-label">API Routes</span>
-      </button>
     </div>
   </div>
 

@@ -1,13 +1,7 @@
 /** Masked frontend routes and their upstream endpoints. */
 export const API_ROUTE_GROUPS = [
-  {
-    "id": "SF",
-    "label": "SF Routes"
-  },
-  {
-    "id": "BTP",
-    "label": "BTP Routes"
-  }
+  { id: 'SF', label: 'SF routes', baseUrl: 'https://smart-financeapi-dev.shipdelight.com' },
+  { id: 'BTP', label: 'BTP routes', baseUrl: '(relative /api proxy)' },
 ];
 
 /** @typedef {{ group: 'SF' | 'BTP', masked: string, method: string, original: string, name?: string }} ApiRoute */
