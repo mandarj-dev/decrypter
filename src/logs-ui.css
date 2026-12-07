@@ -371,7 +371,7 @@ body.mode-logs .workspace-panel.logs-workspace {
 
 .lr-parse-bar #parse-from-files-btn {
   flex: 0 0 auto;
-  margin-left: auto;
+  margin-left: 0;
 }
 
 .lr-empty-hints {

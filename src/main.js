@@ -59,7 +59,6 @@ const apiRoutesTabs = $('#api-routes-tabs');
 const apiRoutesTbody = $('#api-routes-tbody');
 const apiRoutesSearch = $('#api-routes-search');
 const apiRoutesShown = $('#api-routes-shown');
-const apiRoutesBase = $('#api-routes-base');
 let activeApiRouteGroup = API_ROUTE_GROUPS[0]?.id || 'SF';
 let apiRoutesQuery = '';
 let apiRoutesDensity = localStorage.getItem('api-routes-density') || 'comfortable';
@@ -1106,13 +1105,6 @@ function renderApiRouteTabs() {
 
 function renderApiRoutes(highlightMasked = '') {
   renderApiRouteTabs();
-
-  const groupMeta = API_ROUTE_GROUPS.find((g) => g.id === activeApiRouteGroup);
-  if (apiRoutesBase) {
-    apiRoutesBase.innerHTML = groupMeta?.baseUrl
-      ? `Base URL: <strong>${escapeHtml(groupMeta.baseUrl)}</strong>`
-      : '';
-  }
 
   const q = apiRoutesQuery.trim().toLowerCase();
   const routes = API_ROUTES.filter(

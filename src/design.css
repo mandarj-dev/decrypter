@@ -181,8 +181,8 @@ body.mode-logs .app-shell {
   height: calc(100vh - var(--header-h));
   padding: 20px 24px;
   gap: 16px;
-  max-width: var(--content-max);
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   width: 100%;
   box-sizing: border-box;
 }
@@ -772,13 +772,18 @@ body:not(.jv-raw-mode) #jv-tree {
   display: none !important;
 }
 
+/* Float chrome is obsolete — tools live in the Log Reader top bar */
 body.mode-logs #float-chrome,
-body.mode-logs #float-fab {
-  display: flex !important;
+body.mode-logs #float-fab,
+body.mode-logs #float-dock,
+body.mode-logs #mobile-close-btn {
+  display: none !important;
 }
 
-body.mode-logs #mobile-close-btn {
-  display: grid !important;
+@media (max-width: 960px) {
+  body.mode-logs #mobile-close-btn {
+    display: flex !important;
+  }
 }
 
 /* ── API Routes drawer ── */
@@ -941,21 +946,6 @@ body.mode-logs #mobile-close-btn {
   color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
-}
-
-.api-routes-base {
-  padding: 10px 24px;
-  color: var(--muted);
-  font-size: 13px;
-  font-family: var(--mono);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.api-routes-base strong {
-  color: var(--text);
-  font-weight: 500;
 }
 
 .api-drawer-body {
@@ -1454,17 +1444,131 @@ body.mode-logs #mobile-close-btn {
   border-radius: 8px;
 }
 
+.logs-workspace .logs-empty-state {
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+  background: var(--bg);
+  overflow: auto;
+  min-width: 0;
+}
+
+.logs-workspace .logs-upload-stage {
+  width: min(720px, 100%);
+  max-width: 720px;
+  margin: 0 auto;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.logs-workspace .upload-dragger,
 .logs-workspace .upload-dragger-hero {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 220px;
   border: 1px dashed var(--field);
   border-radius: 12px;
   background: var(--surface);
-  padding: 36px 20px;
+  padding: 40px 24px;
+  transform: none;
+  box-shadow: none;
 }
 
 .logs-workspace .upload-dragger-hero:hover,
-.logs-workspace .upload-dragger-hero:focus-visible {
+.logs-workspace .upload-dragger-hero:focus-visible,
+.logs-workspace .upload-dragger:hover,
+.logs-workspace .upload-dragger:focus-visible {
   border-color: var(--accent);
   background: var(--raised);
+  transform: none;
+}
+
+.logs-workspace .upload-dragger-icon {
+  color: var(--accent);
+}
+
+.logs-workspace .upload-dragger-title {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.logs-workspace .upload-dragger-sub {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.logs-workspace .lr-parse-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.logs-workspace .lr-parse-key-slot {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.logs-workspace .lr-parse-key-slot .logs-key-field,
+.logs-workspace .lr-parse-key-slot .key-row {
+  width: 100%;
+  display: block;
+}
+
+.logs-workspace .lr-parse-key-slot .key-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.logs-workspace .lr-parse-bar .btn,
+.logs-workspace .lr-parse-bar #parse-from-files-btn {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  margin-left: 0;
+}
+
+.logs-workspace .lr-parse-key-slot input,
+.logs-workspace .lr-parse-bar .logs-key-field input {
+  width: 100% !important;
+  max-width: none !important;
+  height: 44px;
+  padding: 0 96px 0 12px;
+  border: 1px solid var(--field);
+  border-radius: 8px;
+  background: var(--surface);
+  box-sizing: border-box;
+}
+
+.logs-workspace .lr-empty-hints {
+  gap: 8px;
+  padding-top: 4px;
+  width: 100%;
+}
+
+.logs-workspace .lr-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.logs-workspace .lr-hint-k {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 .logs-workspace .logs-sidebar,
