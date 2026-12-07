@@ -1,6 +1,6 @@
 # Decryption Tool
 
-A modern, client-side web-based decryption tool built with Vite and vanilla JavaScript. Decrypts Base64-encoded AES-encrypted data (CryptoJS format with OpenSSL salt header) entirely in your browser - **no backend required!**
+A modern, client-side web-based decryption tool built with Vite and vanilla JavaScript. Decrypts Base64-encoded AES-encrypted data (OpenSSL Salted__ / CryptoJS-compatible format) entirely in your browser - **no backend required!**
 
 ## Features
 
@@ -95,7 +95,7 @@ The built files will be in the `dist/` folder, ready to deploy to any static hos
 
 ## How It Works
 
-The decryption happens entirely in your browser using the **CryptoJS** library:
+The decryption happens entirely in your browser with pure JavaScript (no crypto-js / no backend):
 
 1. Takes Base64-encoded encrypted data
 2. Extracts the OpenSSL salt header (`Salted__`)
@@ -109,7 +109,7 @@ The decryption happens entirely in your browser using the **CryptoJS** library:
 
 - **Frontend**: Vite, Vanilla JavaScript, CSS3
 - **PWA**: Vite PWA Plugin, Service Workers
-- **Encryption**: CryptoJS (AES-256-CBC with MD5 key derivation)
+- **Encryption**: Pure JS AES-256-CBC with MD5 key derivation (OpenSSL Salted__ format)
 - **Dev Server**: Vite with HMR
 - **UI**: Modern dark mode with glassmorphism effects and smooth animations
 

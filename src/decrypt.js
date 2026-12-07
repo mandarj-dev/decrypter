@@ -1,66 +1,81 @@
-import CryptoJS from 'crypto-js';
+import { md5 } from './crypto/md5.js';
+import { decryptAes256Cbc } from './crypto/aesCbc.js';
+
+const SALTED_HEADER = new TextEncoder().encode('Salted__');
 
 /**
- * OpenSSL EVP_BytesToKey (MD5) — same algorithm as lib/decrypt.mjs / app.py.
+ * OpenSSL EVP_BytesToKey (MD5) — same algorithm as lib/decrypt.mjs.
  */
-function deriveKeyAndIv(password, salt) {
-  const passBytes = CryptoJS.enc.Utf8.parse(password);
-  let d = CryptoJS.lib.WordArray.create();
-  let d_i = CryptoJS.lib.WordArray.create();
+function deriveKeyAndIv(password, salt, keyLength = 32, ivLength = 16) {
+  const pass = new TextEncoder().encode(password);
+  const total = keyLength + ivLength;
+  const out = new Uint8Array(total);
+  let filled = 0;
+  let prev = new Uint8Array(0);
 
-  while (d.sigBytes < 48) {
-    d_i = CryptoJS.MD5(d_i.concat(passBytes).concat(salt));
-    d = d.concat(d_i);
+  while (filled < total) {
+    const chunk = new Uint8Array(prev.length + pass.length + salt.length);
+    chunk.set(prev, 0);
+    chunk.set(pass, prev.length);
+    chunk.set(salt, prev.length + pass.length);
+    prev = md5(chunk);
+    const take = Math.min(prev.length, total - filled);
+    out.set(prev.subarray(0, take), filled);
+    filled += take;
   }
 
-  d.sigBytes = 48;
-  const key = CryptoJS.lib.WordArray.create(d.words.slice(0, 8), 32);
-  const iv = CryptoJS.lib.WordArray.create(d.words.slice(8, 12), 16);
-  return { key, iv };
+  return {
+    key: out.subarray(0, keyLength),
+    iv: out.subarray(keyLength, keyLength + ivLength),
+  };
+}
+
+function decodeBase64(str) {
+  try {
+    const bin = atob(str.replace(/\s+/g, ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    throw new Error("Invalid data format (missing 'Salted__')");
+  }
+}
+
+function utf8Decode(bytes) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error('invalid key or corrupted data');
+  }
 }
 
 /**
- * Decrypt AES-encrypted data (CryptoJS/OpenSSL format with Salted__ header).
+ * Decrypt AES-encrypted data (OpenSSL/CryptoJS format with Salted__ header).
+ * Sync API — matches previous crypto-js behavior.
  * @param {string} encryptedData - Base64-encoded ciphertext
  * @param {string} secretKey - Secret key
  * @returns {string} Decrypted plaintext
  */
 export function decryptAES(encryptedData, secretKey) {
   try {
-    const encrypted = CryptoJS.enc.Base64.parse(encryptedData);
+    const encrypted = decodeBase64(encryptedData);
 
-    if (encrypted.sigBytes < 16) {
+    if (encrypted.length < 16) {
       throw new Error("Invalid data format (missing 'Salted__')");
     }
 
-    const header = CryptoJS.enc.Latin1.stringify(
-      CryptoJS.lib.WordArray.create(encrypted.words.slice(0, 2), 8)
-    );
-    if (header !== 'Salted__') {
-      throw new Error("Invalid data format (missing 'Salted__')");
+    for (let i = 0; i < 8; i++) {
+      if (encrypted[i] !== SALTED_HEADER[i]) {
+        throw new Error("Invalid data format (missing 'Salted__')");
+      }
     }
 
-    const salt = CryptoJS.lib.WordArray.create(encrypted.words.slice(2, 4), 8);
-    const ciphertext = CryptoJS.lib.WordArray.create(
-      encrypted.words.slice(4),
-      encrypted.sigBytes - 16
-    );
-
+    const salt = encrypted.subarray(8, 16);
+    const ciphertext = encrypted.subarray(16);
     const { key, iv } = deriveKeyAndIv(secretKey, salt);
-    const decrypted = CryptoJS.AES.decrypt({ ciphertext }, key, {
-      iv,
-      mode: CryptoJS.mode.CBC,
-      padding: CryptoJS.pad.Pkcs7,
-    });
+    const decrypted = decryptAes256Cbc(ciphertext, key, iv);
+    const decryptedText = utf8Decode(decrypted);
 
-    // Wrong key → garbage bytes; CryptoJS Utf8 encoder throws "Malformed UTF-8 data"
-    // instead of a useful invalid-key error.
-    let decryptedText;
-    try {
-      decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
-    } catch {
-      throw new Error('invalid key or corrupted data');
-    }
     if (!decryptedText) {
       throw new Error('invalid key or corrupted data');
     }

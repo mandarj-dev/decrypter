@@ -396,10 +396,14 @@ function refresh() {
 }
 
 function updateEmptyState() {
-  const { empty, body } = state.els;
+  const { empty, body, toolbar, breadcrumb, stats } = state.els;
   const has = Boolean(state.text);
   if (empty) empty.hidden = has;
   if (body) body.hidden = !has;
+  if (toolbar) toolbar.hidden = !has;
+  if (breadcrumb) breadcrumb.hidden = !has;
+  if (stats) stats.hidden = !has;
+  document.querySelector('.json-workspace')?.classList.toggle('jv-has-output', has);
 }
 
 /**

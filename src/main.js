@@ -49,6 +49,7 @@ const historyCount = $('#history-count');
 const historyPanel = $('#history-panel');
 const historyBody = $('#history-body');
 const historyToggle = $('#history-toggle');
+const historyDrawerClose = $('#history-drawer-close');
 const clearHistoryBtn = $('#clear-history-btn');
 const apiDrawer = $('#api-drawer');
 const apiDrawerBackdrop = $('#api-drawer-backdrop');
@@ -61,6 +62,7 @@ const apiRoutesShown = $('#api-routes-shown');
 const apiRoutesBase = $('#api-routes-base');
 let activeApiRouteGroup = API_ROUTE_GROUPS[0]?.id || 'SF';
 let apiRoutesQuery = '';
+let apiRoutesDensity = localStorage.getItem('api-routes-density') || 'comfortable';
 const decryptPanel = $('#mode-decrypt-panel');
 const logsPanel = $('#mode-logs-panel');
 const chromeLogsToolbar = $('#chrome-logs-toolbar');
@@ -887,6 +889,46 @@ function bindSharedSecretKey() {
   });
 }
 
+function isOpenSslSaltedCipher(value) {
+  const compact = String(value || '').replace(/\s+/g, '');
+  if (!compact) return false;
+  if (compact.startsWith('U2FsdGVkX1')) return true;
+  try {
+    const bytes = atob(compact);
+    return bytes.startsWith('Salted__');
+  } catch {
+    return false;
+  }
+}
+
+function looksLikeAltCipherFormat(value) {
+  const compact = String(value || '').replace(/\s+/g, '');
+  // Common alternate shape: <32 hex>:<base64>
+  return /^[0-9a-fA-F]{16,64}:[A-Za-z0-9+/=]{16,}$/.test(compact);
+}
+
+function updateCipherFormatHint(rawValue) {
+  const value = String(rawValue || '').trim();
+  if (!value) {
+    if (!busy) setStatus('Fill in both fields to decrypt · Ctrl + Enter', 'ready');
+    return;
+  }
+  if (isOpenSslSaltedCipher(value)) return;
+  if (looksLikeAltCipherFormat(value)) {
+    setStatus(
+      'This looks like hex:base64 — not OpenSSL Salted__ format. This tool only decrypts U2FsdGVkX1… payloads.',
+      'warning'
+    );
+    return;
+  }
+  if (!value.startsWith('U2FsdGVkX1') && !value.startsWith('{')) {
+    setStatus(
+      'Tip: expected CryptoJS/OpenSSL ciphertext starting with U2FsdGVkX1 (Salted__).',
+      'warning'
+    );
+  }
+}
+
 function applyInputCleanup({ notify = false } = {}) {
   const field = $('#data');
   const { value, cleaned } = extractEncryptedInput(field.value);
@@ -895,6 +937,7 @@ function applyInputCleanup({ notify = false } = {}) {
     if (notify) showToast('Extracted encrypted data from JSON wrapper');
   }
   updateFieldStates();
+  updateCipherFormatHint(value);
   return value;
 }
 
@@ -902,8 +945,11 @@ function setPastedInput(raw, source = 'Pasted') {
   const { value, cleaned } = extractEncryptedInput(raw);
   $('#data').value = value;
   updateFieldStates();
+  updateCipherFormatHint(value);
   if (cleaned) {
     showToast('Extracted encrypted data from JSON wrapper');
+  } else if (value && !isOpenSslSaltedCipher(value) && looksLikeAltCipherFormat(value)) {
+    showToast('Unsupported cipher format (not Salted__)');
   } else {
     showToast(`${source} — press Decrypt or Ctrl+Enter`);
   }
@@ -981,11 +1027,31 @@ function updateFieldStates() {
   if (decryptBtn && !busy) decryptBtn.disabled = !(keyFilled && dataFilled);
 }
 
+function anyDrawerOpen() {
+  return Boolean(
+    apiDrawer?.classList.contains('open') || historyPanel?.classList.contains('open')
+  );
+}
+
+function syncDrawerBackdrop() {
+  const open = anyDrawerOpen();
+  if (!apiDrawerBackdrop) return;
+  apiDrawerBackdrop.hidden = !open;
+  apiDrawerBackdrop.classList.toggle('show', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+
 function setHistoryOpen(open) {
+  if (open && apiDrawer?.classList.contains('open')) {
+    history.replaceState(null, '', location.pathname);
+    setApiDrawerOpen(false, { skipBackdrop: true });
+  }
   historyPanel?.classList.toggle('open', open);
-  if (historyBody) historyBody.hidden = !open;
+  historyPanel?.setAttribute('aria-hidden', open ? 'false' : 'true');
   historyToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
   if (open && currentMode !== 'decrypt') setMode('decrypt');
+  syncDrawerBackdrop();
+  if (open) historyDrawerClose?.focus();
 }
 
 function methodBadgeClass(method) {
@@ -1034,7 +1100,7 @@ function renderApiRouteTabs() {
         data-group="${escapeHtml(group.id)}"
         aria-selected="${selected ? 'true' : 'false'}"
         tabindex="${selected ? '0' : '-1'}"
-      >${escapeHtml(group.label)} (${count})</button>`;
+      >${escapeHtml(group.label)} · ${count}</button>`;
   }).join('');
 }
 
@@ -1074,7 +1140,7 @@ function renderApiRoutes(highlightMasked = '') {
   for (const [section, items] of sections) {
     parts.push(`
       <tr class="api-routes-section">
-        <td colspan="3">${escapeHtml(section)}</td>
+        <td colspan="3"><span class="api-routes-section-label">${escapeHtml(section)}</span></td>
       </tr>`);
 
     for (const route of items) {
@@ -1085,10 +1151,10 @@ function renderApiRoutes(highlightMasked = '') {
         : route.method
           ? `<div class="api-route-name">${escapeHtml(route.method)}</div>`
           : '';
-      const copyValue = route.name || route.masked;
+      const copyValue = `${route.masked} → ${route.original}`;
 
       parts.push(`
-      <tr class="${highlighted ? 'highlight' : ''}" data-masked="${escapeHtml(route.masked)}" data-group="${escapeHtml(route.group)}">
+      <tr class="${highlighted ? 'highlight' : ''} api-route-row" data-masked="${escapeHtml(route.masked)}" data-group="${escapeHtml(route.group)}" data-copy-text="${escapeHtml(copyValue)}" title="Click to copy">
         <td>
           <code class="api-route-masked">${escapeHtml(route.masked)}</code>
           ${nameHtml}
@@ -1102,16 +1168,49 @@ function renderApiRoutes(highlightMasked = '') {
   }
 
   apiRoutesTbody.innerHTML = parts.join('');
+  applyApiRoutesDensity();
 }
 
-function setApiDrawerOpen(open, { highlight = '' } = {}) {
+function applyApiRoutesDensity() {
+  apiDrawer?.classList.toggle('density-compact', apiRoutesDensity === 'compact');
+  apiDrawer?.classList.toggle('density-comfortable', apiRoutesDensity !== 'compact');
+  document.querySelectorAll('.api-density-btn').forEach((btn) => {
+    const on = btn.dataset.density === apiRoutesDensity;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function setApiRoutesDensity(density) {
+  apiRoutesDensity = density === 'compact' ? 'compact' : 'comfortable';
+  try {
+    localStorage.setItem('api-routes-density', apiRoutesDensity);
+  } catch {
+    /* ignore */
+  }
+  applyApiRoutesDensity();
+}
+
+async function copyApiRouteText(value, btn) {
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (btn) flashCopySuccess(btn);
+    showToast('Copied route');
+  } catch {
+    showToast('Copy failed');
+  }
+}
+
+function setApiDrawerOpen(open, { highlight = '', skipBackdrop = false } = {}) {
+  if (open && historyPanel?.classList.contains('open')) {
+    setHistoryOpen(false);
+  }
   apiDrawer.classList.toggle('open', open);
-  apiDrawerBackdrop.hidden = !open;
-  apiDrawerBackdrop.classList.toggle('show', open);
   apiDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
   apiDrawerTab?.setAttribute('aria-expanded', open ? 'true' : 'false');
-  document.body.style.overflow = open ? 'hidden' : '';
   syncTopNavActive();
+  if (!skipBackdrop) syncDrawerBackdrop();
 
   if (open) {
     if (highlight) {
@@ -1119,6 +1218,7 @@ function setApiDrawerOpen(open, { highlight = '' } = {}) {
       if (match) activeApiRouteGroup = match.group;
     }
     renderApiRoutes(highlight);
+    applyApiRoutesDensity();
     if (highlight) {
       requestAnimationFrame(() => {
         const row = apiRoutesTbody.querySelector('.highlight');
@@ -1218,12 +1318,7 @@ async function runDecrypt() {
     const entry = addHistoryEntry({ output: getOutput(), input: data });
     activeHistoryId = entry.id;
     renderHistory();
-    if (!historyPanel.classList.contains('open') && getHistory().length === 1) {
-      setHistoryOpen(true);
-    }
-
-    const kb = (new Blob([getOutput()]).size / 1024).toFixed(1);
-    setStatus('Decrypted successfully', 'success');
+    setStatus('✓ Decrypted successfully · Ctrl + Enter to run again', 'success');
     showToast('Decrypted successfully');
     $('#jv-tree')?.focus();
   } catch (error) {
@@ -2109,10 +2204,16 @@ $('#toggle-log-key').addEventListener('click', () => {
 });
 
 $('#key').addEventListener('input', updateFieldStates);
-$('#data').addEventListener('input', () => {
+$('#data')?.addEventListener('input', () => {
   activeHistoryId = null;
   updateFieldStates();
+  updateCipherFormatHint($('#data')?.value);
   renderHistory();
+});
+$('#data')?.addEventListener('paste', () => {
+  requestAnimationFrame(() => {
+    applyInputCleanup({ notify: true });
+  });
 });
 
 const dropZone = $('#drop-zone');
@@ -2163,6 +2264,8 @@ historyToggle?.addEventListener('click', () => {
   setHistoryOpen(!historyPanel?.classList.contains('open'));
 });
 
+historyDrawerClose?.addEventListener('click', () => setHistoryOpen(false));
+
 apiDrawerTab?.addEventListener('click', () => {
   const opening = !apiDrawer.classList.contains('open');
   if (opening) {
@@ -2179,17 +2282,24 @@ apiRoutesSearch?.addEventListener('input', () => {
   renderApiRoutes();
 });
 
+document.querySelector('.api-routes-density')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-density]');
+  if (!btn) return;
+  setApiRoutesDensity(btn.dataset.density);
+});
+
 apiRoutesTbody?.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-copy-route]');
-  if (!btn) return;
-  const value = btn.getAttribute('data-copy-route') || '';
-  try {
-    await navigator.clipboard.writeText(value);
-    flashCopySuccess(btn);
-    showToast('Copied');
-  } catch {
-    showToast('Copy failed');
+  if (btn) {
+    e.preventDefault();
+    e.stopPropagation();
+    await copyApiRouteText(btn.getAttribute('data-copy-route') || '', btn);
+    return;
   }
+  const row = e.target.closest('tr.api-route-row[data-copy-text]');
+  if (!row) return;
+  const copyBtn = row.querySelector('.api-route-copy');
+  await copyApiRouteText(row.getAttribute('data-copy-text') || '', copyBtn);
 });
 
 apiRoutesTabs?.addEventListener('click', (e) => {
@@ -2220,8 +2330,11 @@ apiDrawerClose.addEventListener('click', () => {
 });
 
 apiDrawerBackdrop.addEventListener('click', () => {
-  history.replaceState(null, '', location.pathname);
-  setApiDrawerOpen(false);
+  if (apiDrawer?.classList.contains('open')) {
+    history.replaceState(null, '', location.pathname);
+    setApiDrawerOpen(false);
+  }
+  if (historyPanel?.classList.contains('open')) setHistoryOpen(false);
 });
 
 window.addEventListener('hashchange', syncApiDrawerFromHash);
@@ -2242,9 +2355,24 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
+  const tag = document.activeElement?.tagName;
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable;
+
+  if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    if (apiDrawer?.classList.contains('open')) {
+      apiRoutesSearch?.focus();
+      apiRoutesSearch?.select?.();
+    } else if (currentMode === 'decrypt' && !$('#jv-toolbar')?.hidden) {
+      $('#jv-search-wrap')?.classList.add('open');
+      $('#jv-search')?.focus();
+    } else if (currentMode === 'logs') {
+      logFilter?.focus();
+    }
+    return;
+  }
+
   if (currentMode === 'logs' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    const tag = document.activeElement?.tagName;
-    const typing = tag === 'INPUT' || tag === 'TEXTAREA';
     if (!typing && (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'k')) {
       e.preventDefault();
       navigateLog(-1);
@@ -2257,24 +2385,27 @@ document.addEventListener('keydown', (e) => {
     }
   }
 
-  if (e.key === 'Escape' && apiDrawer.classList.contains('open')) {
-    history.replaceState(null, '', location.pathname);
-    setApiDrawerOpen(false);
-    return;
-  }
-
-  if (e.key === 'Escape' && currentMode === 'logs' && logsDetail?.classList.contains('modal-open')) {
-    closeLogDetailModal();
-    return;
-  }
-
-  if (
-    e.key === 'Escape' &&
-    currentMode === 'decrypt' &&
-    document.activeElement !== $('#key') &&
-    document.activeElement !== $('#data')
-  ) {
-    $('#clear-btn').click();
+  if (e.key === 'Escape') {
+    if (apiDrawer?.classList.contains('open')) {
+      history.replaceState(null, '', location.pathname);
+      setApiDrawerOpen(false);
+      return;
+    }
+    if (historyPanel?.classList.contains('open')) {
+      setHistoryOpen(false);
+      return;
+    }
+    if (currentMode === 'logs' && logsDetail?.classList.contains('modal-open')) {
+      closeLogDetailModal();
+      return;
+    }
+    if (
+      currentMode === 'decrypt' &&
+      document.activeElement !== $('#key') &&
+      document.activeElement !== $('#data')
+    ) {
+      $('#clear-btn').click();
+    }
   }
 });
 
@@ -2286,6 +2417,7 @@ document.addEventListener('click', (e) => {
       history.replaceState(null, '', location.pathname);
       setApiDrawerOpen(false);
     }
+    if (historyPanel?.classList.contains('open')) setHistoryOpen(false);
     setMode(modeBtn.dataset.mode);
   }
 });
@@ -2694,6 +2826,7 @@ syncApiDrawerFromHash();
 updateFieldStates();
 updateLogFileUi();
 setMode('decrypt');
-setStatus('Enter a key and data to enable Decrypt.', 'ready');
+setStatus('Fill in both fields to decrypt · Ctrl + Enter', 'ready');
 setJsonViewMode('tree');
+applyApiRoutesDensity();
 $('#data').focus();

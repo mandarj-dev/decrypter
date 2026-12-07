@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Decrypt encrypted API responses and inspect API logs" />
-  <meta name="theme-color" content="#090a0d" />
+  <meta name="theme-color" content="#0E1015" />
   <title>Decryption &amp; Log Reader</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="stylesheet" href="/src/style.css" />
@@ -34,7 +34,7 @@
       </button>
     </nav>
     <button type="button" class="top-nav-history" id="history-toggle" aria-expanded="false" aria-controls="history-body">
-      Session history (<span id="history-count">0</span>)
+      History (<span id="history-count">0</span>)
     </button>
   </header>
 
@@ -52,13 +52,13 @@
       <div class="workspace-grid decrypt-grid">
         <section class="panel panel-input card card-input decrypt-input">
           <header class="panel-head">
-            <h2>Decrypt Response</h2>
-            <p class="panel-sub">Decrypt an encrypted API response using your key.</p>
+            <h2>Decrypt response</h2>
+            <p class="panel-sub">Paste an encrypted API response and your key.</p>
           </header>
           <div class="panel-body card-body">
             <form id="decrypt-form">
               <label class="field">
-                <span class="field-label">Secret Key</span>
+                <span class="field-label">Secret key</span>
                 <div class="key-row">
                   <input type="password" id="key" class="input" autocomplete="off" placeholder="Enter secret key…" required />
                   <div class="key-row-actions">
@@ -68,9 +68,9 @@
                 </div>
               </label>
 
-              <label class="field" style="flex:1;min-height:0">
+              <label class="field field-data">
                 <span class="field-data-head">
-                  <span class="field-label">Encrypted Data <span class="field-badge">(Base64)</span></span>
+                  <span class="field-label">Encrypted data <span class="field-badge">Base64</span></span>
                   <button type="button" class="btn-icon" id="paste-btn" title="Paste encrypted data">Paste</button>
                 </span>
                 <div class="drop-zone" id="drop-zone">
@@ -80,31 +80,31 @@
 
               <div class="actions decrypt-actions">
                 <button class="btn btn-primary btn-block" type="submit" id="decrypt-btn">
-                  Decrypt · Ctrl + Enter
+                  Decrypt
                 </button>
-                <button class="btn btn-secondary" type="button" id="clear-btn">Clear</button>
+                <button class="btn btn-ghost" type="button" id="clear-btn">Clear</button>
               </div>
             </form>
           </div>
           <footer class="status-bar panel-status" id="status-bar" data-tone="ready">
             <span class="status-dot" id="status-dot" aria-hidden="true"></span>
-            <span id="status-text">Enter a key and data to enable Decrypt.</span>
-            <span class="status-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+            <span id="status-text">Fill in both fields to decrypt · Ctrl + Enter</span>
+            <span class="status-hint visually-hidden"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
           </footer>
         </section>
 
         <section class="panel panel-output card card-output json-workspace">
           <header class="jv-header">
             <div class="jv-header-top">
-              <h2>Decrypted Output</h2>
-              <div class="jv-toolbar" id="jv-toolbar">
+              <h2>Decrypted output</h2>
+              <div class="jv-toolbar" id="jv-toolbar" hidden>
                 <div class="jv-search-shell">
                   <button type="button" class="icon-btn" id="jv-search-toggle" title="Search" aria-label="Search">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3" stroke-linecap="round"/></svg>
                   </button>
                   <label class="jv-search" id="jv-search-wrap">
-                    <span class="visually-hidden">Search output</span>
-                    <input type="search" id="jv-search" placeholder="Search output" />
+                    <span class="visually-hidden">Search</span>
+                    <input type="search" id="jv-search" placeholder="Search" />
                     <button type="button" class="jv-search-clear" id="jv-search-clear" title="Clear search" hidden>×</button>
                   </label>
                   <span class="jv-search-meta" id="jv-search-meta" hidden></span>
@@ -113,9 +113,11 @@
                   <button type="button" id="jv-view-tree" aria-pressed="true">Tree</button>
                   <button type="button" id="jv-view-raw" aria-pressed="false">Raw</button>
                 </div>
-                <button type="button" class="btn btn-sm" id="copy-btn" title="Copy JSON">Copy JSON</button>
-                <button type="button" class="icon-btn" id="jv-expand-btn" title="Expand all" aria-label="Expand all">⊞</button>
-                <button type="button" class="icon-btn" id="jv-collapse-btn" title="Collapse all" aria-label="Collapse all">⊟</button>
+                <button type="button" class="btn" id="copy-btn" title="Copy JSON">Copy JSON</button>
+                <div class="jv-tree-actions" role="group" aria-label="Tree actions">
+                  <button type="button" class="btn" id="jv-expand-btn" title="Expand all">Expand</button>
+                  <button type="button" class="btn" id="jv-collapse-btn" title="Collapse all">Collapse</button>
+                </div>
                 <div class="jv-menu">
                   <button type="button" class="icon-btn" id="jv-more-btn" title="More actions" aria-haspopup="menu" aria-expanded="false">⋮</button>
                   <div class="jv-menu-panel" id="jv-more-menu" role="menu" hidden>
@@ -131,14 +133,14 @@
                 </div>
               </div>
             </div>
-            <div class="jv-breadcrumb" id="jv-breadcrumb"><span class="jv-crumb-muted">root</span></div>
+            <div class="jv-breadcrumb" id="jv-breadcrumb" hidden><span class="jv-crumb-muted">root</span></div>
           </header>
 
           <div class="jv-empty" id="jv-empty">
             <div class="jv-empty-icon" aria-hidden="true">◇</div>
-            <p class="jv-empty-title">No decrypted response</p>
-            <p class="jv-empty-sub">Copy an encrypted response, then paste and decrypt it in one step using the key you entered.</p>
-            <button type="button" class="btn btn-primary" data-paste-decrypt>Paste from clipboard &amp; Decrypt</button>
+            <p class="jv-empty-title">Nothing decrypted yet</p>
+            <p class="jv-empty-sub">Add your key and data on the left, or copy a response and decrypt it straight from the clipboard.</p>
+            <button type="button" class="btn" data-paste-decrypt>Paste from clipboard &amp; decrypt</button>
           </div>
 
           <div class="jv-body" id="jv-body" hidden>
@@ -152,16 +154,6 @@
           <pre id="output" class="visually-hidden" tabindex="-1" aria-hidden="true"><code id="output-code"></code></pre>
         </section>
       </div>
-
-      <section class="history-panel" id="history-panel">
-        <div class="history-body" id="history-body" hidden>
-          <div class="history-toolbar">
-            <span class="history-label">Click an entry to restore</span>
-            <button type="button" class="btn btn-sm btn-ghost" id="clear-history-btn" hidden>Clear all</button>
-          </div>
-          <ul id="history-list" class="history-list custom-scroll"></ul>
-        </div>
-      </section>
     </div>
 
     <!-- ════════ Log Reader workspace ════════ -->
@@ -367,28 +359,51 @@
   </div>
 
   <div class="api-drawer-backdrop" id="api-drawer-backdrop" hidden></div>
+
+  <aside class="history-drawer" id="history-panel" aria-hidden="true" aria-labelledby="history-drawer-title">
+    <header class="history-drawer-header">
+      <div>
+        <h2 id="history-drawer-title">Session history</h2>
+        <p class="history-drawer-subtitle">Click an entry to restore</p>
+      </div>
+      <div class="history-drawer-actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="clear-history-btn" hidden>Clear all</button>
+        <button type="button" class="btn btn-ghost api-drawer-close" id="history-drawer-close" aria-label="Close">Close</button>
+      </div>
+    </header>
+    <div class="history-drawer-body custom-scroll" id="history-body">
+      <ul id="history-list" class="history-list"></ul>
+    </div>
+  </aside>
+
   <aside class="api-drawer" id="api-drawer" aria-hidden="true" aria-labelledby="api-drawer-title">
     <header class="api-drawer-header">
       <div>
-        <h2 id="api-drawer-title">API Routes</h2>
-        <p class="api-drawer-subtitle">Frontend calls → original endpoints</p>
+        <h2 id="api-drawer-title">API routes</h2>
+        <p class="api-drawer-subtitle">Frontend routes and the endpoints they call</p>
       </div>
-      <button type="button" class="api-drawer-close" id="api-drawer-close" aria-label="Close">×</button>
+      <button type="button" class="btn btn-ghost api-drawer-close" id="api-drawer-close" aria-label="Close">Close</button>
     </header>
     <div class="api-routes-search-wrap">
-      <input type="search" id="api-routes-search" placeholder="Search by hash, key name or endpoint" aria-label="Search routes" autocomplete="off" />
+      <input type="search" id="api-routes-search" placeholder="Search by route, key or endpoint" aria-label="Search routes" autocomplete="off" />
     </div>
     <div class="api-routes-toolbar">
       <div class="api-routes-tabs" id="api-routes-tabs" role="tablist" aria-label="Route groups"></div>
-      <span class="api-routes-shown" id="api-routes-shown"></span>
+      <div class="api-routes-toolbar-end">
+        <div class="api-routes-density" role="group" aria-label="Row density">
+          <button type="button" class="api-density-btn active" data-density="comfortable" aria-pressed="true">Comfortable</button>
+          <button type="button" class="api-density-btn" data-density="compact" aria-pressed="false">Compact</button>
+        </div>
+        <span class="api-routes-shown" id="api-routes-shown"></span>
+      </div>
     </div>
     <div class="api-routes-base" id="api-routes-base"></div>
     <div class="api-drawer-body custom-scroll">
       <table class="api-routes-table">
         <thead>
           <tr>
-            <th scope="col">Frontend route</th>
-            <th scope="col">Original endpoint</th>
+            <th scope="col">Route</th>
+            <th scope="col">Endpoint</th>
             <th scope="col"><span class="visually-hidden">Copy</span></th>
           </tr>
         </thead>
