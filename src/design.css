@@ -1571,6 +1571,132 @@ body.mode-logs #mobile-close-btn {
   flex-shrink: 0;
 }
 
+.logs-workspace .log-file-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.logs-workspace .log-file-tabs[hidden] {
+  display: none !important;
+}
+
+.logs-workspace .log-file-tab-item {
+  display: inline-flex;
+  align-items: center;
+  max-width: 220px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.logs-workspace .log-file-tab-item.is-active {
+  border-color: rgba(139, 133, 255, 0.45);
+  background: var(--raised);
+}
+
+.logs-workspace .log-file-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.logs-workspace .log-file-tab-item .log-file-tab {
+  border-radius: 0;
+  flex: 1 1 auto;
+}
+
+.logs-workspace .log-file-tab.active,
+.logs-workspace .log-file-tab-item.is-active .log-file-tab {
+  color: var(--text);
+}
+
+.logs-workspace .log-file-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 140px;
+}
+
+.logs-workspace .log-file-tab-count {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.logs-workspace .log-file-tab-close {
+  appearance: none;
+  flex-shrink: 0;
+  width: 28px;
+  height: 34px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.logs-workspace .log-file-tab-close:hover {
+  color: var(--bad);
+  background: rgba(255, 138, 125, 0.08);
+}
+
+.logs-workspace .log-file-tabs > .log-file-tab {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.logs-workspace .log-file-tabs > .log-file-tab.active {
+  background: var(--raised);
+  border-color: rgba(139, 133, 255, 0.45);
+  color: var(--text);
+}
+
+.logs-workspace #log-close-file-btn {
+  height: 32px;
+  padding: 0 12px;
+}
+
+.logs-workspace .log-group-remove {
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.logs-workspace .log-group-remove:hover {
+  color: var(--bad);
+}
+
 .logs-workspace .logs-sidebar,
 .logs-workspace .logs-detail {
   background: var(--surface);

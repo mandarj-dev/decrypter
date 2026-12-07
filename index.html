@@ -312,6 +312,8 @@
               </details>
             </div>
 
+            <div class="log-file-tabs custom-scroll" id="log-file-tabs" hidden role="tablist" aria-label="Log files"></div>
+
             <div class="log-groups custom-scroll" id="log-entry-list">
               <div class="log-empty">Upload and parse log files to begin</div>
             </div>
@@ -325,6 +327,7 @@
                 <button type="button" class="btn btn-sm" id="log-next-btn" title="Next (→ or J)">→</button>
               </div>
               <div class="actions actions-toolbar">
+                <button class="btn btn-sm btn-ghost" type="button" id="log-close-file-btn" hidden title="Close current log file">Close file</button>
                 <button class="btn btn-sm" type="button" id="log-export-selected-detail-btn" disabled>Export</button>
                 <button class="btn btn-sm btn-success" type="button" id="log-copy-btn" title="Copy formatted entry JSON">Copy JSON</button>
                 <button class="btn btn-sm" type="button" id="log-copy-raw-btn" title="Copy original log block">Copy raw</button>

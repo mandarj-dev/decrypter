@@ -129,6 +129,10 @@ const collapsedGroups = new Set();
 const selectedLogIds = new Set();
 /** @type {object | null} */
 let activeLogView = null;
+/** @type {'all' | string} */
+let activeLogSource = 'all';
+const logFileTabs = $('#log-file-tabs');
+const logCloseFileBtn = $('#log-close-file-btn');
 
 function setOutput(text) {
   const value = text || '';
@@ -152,6 +156,7 @@ function clearLogViewer() {
   }
   closeLogDetailModal();
   updateLogNav();
+  syncCloseFileButton();
 }
 
 function getActiveLogEntry() {
@@ -1340,6 +1345,9 @@ function updateLogFileUi() {
   else if (logEntryList) {
     logEntryList.innerHTML = '<div class="log-empty">Upload and parse log files to begin</div>';
     updateSelectionUi();
+    renderLogFileTabs();
+  } else {
+    renderLogFileTabs();
   }
 }
 
@@ -1355,15 +1363,18 @@ function removeUploadedFile(name) {
   logEntries = logEntries.filter((e) => e.source !== name);
   removedIds.forEach((id) => selectedLogIds.delete(id));
   collapsedGroups.delete(name);
+  const remaining = listLogFileNames().filter((n) => n !== name);
+  if (activeLogSource === name) {
+    activeLogSource = remaining.length === 1 ? remaining[0] : 'all';
+  }
   if (activeLogId && !logEntries.some((e) => e.id === activeLogId)) {
     activeLogId = filteredEntries()[0]?.id ?? null;
     if (activeLogId) selectLogEntry(activeLogId);
-    else {
-      clearLogViewer();
-    }
+    else clearLogViewer();
   }
   updateLogFileUi();
-  showToast(`Removed ${name}`);
+  renderLogFileTabs();
+  showToast(`Closed ${name}`);
 }
 
 function addLogFiles(fileList) {
@@ -1456,7 +1467,104 @@ function facetBaseEntries() {
 }
 
 function filteredEntries() {
-  return facetBaseEntries().filter(entryMatchesFacets);
+  return facetBaseEntries()
+    .filter(entryMatchesFacets)
+    .filter((e) => (activeLogSource === 'all' ? true : e.source === activeLogSource));
+}
+
+function listLogFileNames() {
+  const names = [...uploadedFiles.keys()];
+  for (const entry of logEntries) {
+    if (entry?.source && !names.includes(entry.source)) names.push(entry.source);
+  }
+  return names;
+}
+
+function setActiveLogSource(source, { selectFirst = true } = {}) {
+  const names = listLogFileNames();
+  if (source !== 'all' && !names.includes(source)) {
+    activeLogSource = names.length === 1 ? names[0] : 'all';
+  } else {
+    activeLogSource = source;
+  }
+
+  if (activeLogSource !== 'all') {
+    collapsedGroups.delete(activeLogSource);
+    for (const name of names) {
+      if (name !== activeLogSource) collapsedGroups.add(name);
+    }
+  }
+
+  renderLogEntries();
+  renderLogFileTabs();
+  syncCloseFileButton();
+
+  if (!selectFirst) return;
+  const items = filteredEntries();
+  if (items.length) {
+    const keep =
+      activeLogId && items.some((e) => e.id === activeLogId) ? activeLogId : items[0].id;
+    selectLogEntry(keep, { rebuildList: false });
+  } else {
+    clearLogViewer();
+    syncCloseFileButton();
+  }
+}
+
+function syncCloseFileButton() {
+  if (!logCloseFileBtn) return;
+  const entry = getActiveLogEntry();
+  const names = listLogFileNames();
+  const source =
+    activeLogSource !== 'all'
+      ? activeLogSource
+      : entry?.source || (names.length === 1 ? names[0] : '');
+  const show = Boolean(source);
+  logCloseFileBtn.hidden = !show;
+  if (show) {
+    logCloseFileBtn.dataset.source = source;
+    logCloseFileBtn.title = `Close ${source}`;
+  }
+}
+
+function renderLogFileTabs() {
+  if (!logFileTabs) return;
+  const names = listLogFileNames();
+  if (!names.length) {
+    logFileTabs.hidden = true;
+    logFileTabs.innerHTML = '';
+    syncCloseFileButton();
+    return;
+  }
+
+  if (activeLogSource !== 'all' && !names.includes(activeLogSource)) {
+    activeLogSource = names.length === 1 ? names[0] : 'all';
+  }
+
+  logFileTabs.hidden = false;
+  const parts = [];
+  if (names.length > 1) {
+    parts.push(`
+      <button type="button" class="log-file-tab${activeLogSource === 'all' ? ' active' : ''}" data-log-file="all" role="tab" aria-selected="${activeLogSource === 'all' ? 'true' : 'false'}">
+        All files
+      </button>`);
+  }
+
+  for (const name of names) {
+    const count = logEntries.filter((e) => e.source === name).length;
+    const active = activeLogSource === name || (names.length === 1 && activeLogSource === 'all');
+    parts.push(`
+      <div class="log-file-tab-item${active ? ' is-active' : ''}">
+        <button type="button" class="log-file-tab${active ? ' active' : ''}" data-log-file="${escapeAttr(name)}" role="tab" aria-selected="${active ? 'true' : 'false'}" title="${escapeAttr(name)}">
+          <span class="log-file-tab-name">${escapeHtml(name)}</span>
+          <span class="log-file-tab-count">${count}</span>
+        </button>
+        <button type="button" class="log-file-tab-close" data-close-file="${escapeAttr(name)}" title="Close file" aria-label="Close ${escapeAttr(name)}">×</button>
+      </div>`);
+  }
+
+  logFileTabs.innerHTML = parts.join('');
+  syncCloseFileButton();
 }
 
 function escapeAttr(value) {
@@ -1656,11 +1764,13 @@ function selectLogEntry(id, { rebuildList = false } = {}) {
   if (!entry) {
     clearLogViewer();
     closeLogDetailModal();
+    syncCloseFileButton();
     return;
   }
 
   renderLogViewer(entry);
   openLogDetailModal();
+  syncCloseFileButton();
   setLogStatus(
     `${entry.method} ${entry.path} — ${entry.outcome}` +
       (entry.statusMessage ? `: ${entry.statusMessage}` : '') +
@@ -1771,8 +1881,12 @@ function renderLogEntries() {
   updateOutcomeCounts();
   updateSelectionUi();
   renderLogInsights();
+  renderLogFileTabs();
 
-  const fileNames = [...uploadedFiles.keys()];
+  const fileNames =
+    activeLogSource === 'all'
+      ? listLogFileNames()
+      : listLogFileNames().filter((n) => n === activeLogSource);
   const grouped = groupEntriesBySource(items);
 
   // Include uploaded files with no matching filtered entries, and orphan sources.
@@ -1841,7 +1955,7 @@ function renderLogEntries() {
                 <span class="log-group-summary">${escapeHtml(summary)}</span>
               </span>
             </button>
-            <button type="button" class="log-group-remove" data-name="${escapeHtml(name)}" title="Remove file">×</button>
+            <button type="button" class="log-group-remove" data-name="${escapeHtml(name)}" title="Close file">Close</button>
           </div>
           <div class="log-group-body">${body}</div>
         </section>`;
@@ -1921,9 +2035,11 @@ async function parseAndDecryptLogs() {
     const errorCount = all.filter((e) => e.outcome === 'error').length;
 
     activeLogId = all[0]?.id ?? null;
+    activeLogSource = fileNames.length === 1 ? fileNames[0] : 'all';
     renderLogEntries();
     if (activeLogId) selectLogEntry(activeLogId, { rebuildList: false });
     else clearLogViewer();
+    renderLogFileTabs();
 
     let msg = `Parsed ${all.length} · ${successCount} success · ${errorCount} error`;
     if (decryptedTotal) msg += ` · decrypted ${decryptedTotal}`;
@@ -1991,6 +2107,7 @@ function clearLogs() {
   uploadedFiles.clear();
   logEntries = [];
   activeLogId = null;
+  activeLogSource = 'all';
   outcomeFilter = 'all';
   kindFilter = 'all';
   statusCodeFilter = 'all';
@@ -2004,6 +2121,7 @@ function clearLogs() {
   if (logClientFilter) logClientFilter.value = 'all';
   logFileInput.value = '';
   updateLogFileUi();
+  renderLogFileTabs();
   clearLogViewer();
   renderLogInsights();
   clearLogsAlert();
@@ -2697,6 +2815,25 @@ floatChrome?.addEventListener('mouseleave', () => {
 
 logPrevBtn?.addEventListener('click', () => navigateLog(-1));
 logNextBtn?.addEventListener('click', () => navigateLog(1));
+
+logFileTabs?.addEventListener('click', (e) => {
+  const closeBtn = e.target.closest('[data-close-file]');
+  if (closeBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    removeUploadedFile(closeBtn.dataset.closeFile);
+    return;
+  }
+  const tab = e.target.closest('[data-log-file]');
+  if (!tab) return;
+  e.preventDefault();
+  setActiveLogSource(tab.dataset.logFile || 'all');
+});
+
+logCloseFileBtn?.addEventListener('click', () => {
+  const source = logCloseFileBtn.dataset.source;
+  if (source) removeUploadedFile(source);
+});
 
 logEntryList.addEventListener('click', (e) => {
   if (e.target.closest('#log-empty-reset')) {
