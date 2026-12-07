@@ -55,5 +55,6 @@ Desktop.ini
 # Optional local tooling
 *.tsbuildinfo
 .turbo/
-/package-lock.json
+
+# Lockfile
 package-lock.json
