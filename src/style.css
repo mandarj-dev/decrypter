@@ -2508,8 +2508,10 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  max-height: 180px;
-  overflow-y: auto;
+  /* Scrolling is owned by .history-drawer-body; do not cap height here
+     or flex children collapse when many entries are present. */
+  max-height: none;
+  overflow: visible;
 }
 
 .history-empty {

@@ -270,6 +270,9 @@ body.mode-logs .app-shell {
 }
 
 .decrypt-input .field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 500;
   font-size: 13px;
   color: var(--text);
@@ -277,15 +280,20 @@ body.mode-logs .app-shell {
 
 .decrypt-input .field-label small,
 .decrypt-input .field-badge {
-  color: var(--muted);
-  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid rgba(139, 133, 255, 0.35);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.02em;
   text-transform: none;
-  letter-spacing: 0;
-  font-size: 12px;
-  background: none;
-  padding: 0;
-  border: 0;
   font-family: var(--mono);
+  line-height: 1;
 }
 
 .decrypt-input .input,
@@ -335,7 +343,7 @@ body.mode-logs .app-shell {
 
 .decrypt-input .key-row .input {
   width: 100%;
-  padding-right: 118px;
+  padding-right: 130px;
 }
 
 .decrypt-input .key-row-actions {
@@ -344,25 +352,51 @@ body.mode-logs .app-shell {
   top: 50%;
   transform: translateY(-50%);
   display: flex;
-  gap: 2px;
+  gap: 6px;
+  z-index: 1;
 }
 
 .decrypt-input .btn-icon {
-  height: 34px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
+  /* Override legacy .btn-icon absolute positioning from style.css —
+     otherwise Paste sits on top of / behind the encrypted textarea. */
+  position: static;
+  top: auto;
+  right: auto;
+  transform: none;
+  height: 30px;
+  min-width: 52px;
+  padding: 0 10px;
+  border: 1px solid var(--border-hover);
+  border-radius: 7px;
+  background: var(--surface-3);
+  color: var(--text);
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
 }
 
 .decrypt-input .btn-icon:hover {
   color: var(--text);
-  background: transparent;
+  background: var(--raised);
+  border-color: rgba(139, 133, 255, 0.45);
+}
+
+.decrypt-input .btn-icon:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-focus);
+}
+
+.decrypt-input .btn-icon:active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-hover);
 }
 
 .decrypt-input .drop-zone {
@@ -392,6 +426,12 @@ body.mode-logs .app-shell {
 
 .decrypt-input .field-data-head .btn-icon {
   flex-shrink: 0;
+  position: static;
+  top: auto;
+  right: auto;
+  transform: none;
+  margin-left: auto;
+  height: 30px;
 }
 
 .decrypt-actions {
@@ -443,20 +483,20 @@ body.mode-logs .app-shell {
   width: auto !important;
   height: 44px;
   padding: 0 16px;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-hover);
   border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
+  background: var(--surface-2);
+  color: var(--text-secondary);
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   box-shadow: none;
 }
 
 .decrypt-actions #clear-btn:hover,
 .decrypt-actions .btn-ghost:hover {
   color: var(--text);
-  background: transparent;
-  border-color: transparent;
+  background: var(--raised);
+  border-color: rgba(139, 133, 255, 0.4);
 }
 
 .decrypt-input .panel-status,
@@ -600,9 +640,7 @@ body.mode-logs .app-shell {
   color: var(--text);
 }
 
-.json-workspace #copy-btn,
-.json-workspace #jv-expand-btn,
-.json-workspace #jv-collapse-btn {
+.json-workspace #copy-btn {
   height: 44px;
   padding: 0 16px;
   border: 1px solid var(--line);
@@ -624,12 +662,40 @@ body.mode-logs .app-shell {
   box-shadow: none;
 }
 
-.json-workspace #copy-btn:hover,
+.json-workspace #copy-btn:hover {
+  background: var(--raised);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.json-workspace #jv-expand-btn,
+.json-workspace #jv-collapse-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-sizing: border-box;
+  box-shadow: none;
+}
+
 .json-workspace #jv-expand-btn:hover,
 .json-workspace #jv-collapse-btn:hover {
   background: var(--raised);
   color: var(--text);
   border-color: var(--line);
+}
+
+.json-workspace #jv-expand-btn svg,
+.json-workspace #jv-collapse-btn svg {
+  display: block;
 }
 
 .json-workspace .jv-tree-actions {
@@ -816,26 +882,42 @@ body.mode-logs #mobile-close-btn {
   font-size: 14px;
 }
 
-.api-drawer-close,
-.api-drawer .api-drawer-close.btn-ghost {
-  width: auto;
-  min-width: 0;
-  height: 44px;
-  padding: 0 12px;
+.drawer-icon-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
-.api-drawer-close:hover,
-.api-drawer .api-drawer-close.btn-ghost:hover {
+.drawer-icon-btn:hover {
   color: var(--text);
-  background: transparent;
+  background: var(--raised);
+  border-color: var(--line);
+}
+
+.drawer-icon-btn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-focus);
+}
+
+.drawer-icon-btn svg {
+  display: block;
+}
+
+#clear-history-btn.drawer-icon-btn:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: transparent;
 }
 
 .api-routes-search-wrap {
@@ -1194,7 +1276,7 @@ body.mode-logs #mobile-close-btn {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 8px 12px 20px;
+  padding: 12px 20px 24px;
 }
 
 .history-drawer .history-list {
@@ -1203,32 +1285,46 @@ body.mode-logs #mobile-close-btn {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  width: 100%;
+  /* Override legacy .history-list max-height/overflow from style.css —
+     the drawer body scrolls; capping the list made flex items collapse. */
+  max-height: none;
+  overflow: visible;
 }
 
 .history-drawer .history-item {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  gap: 0;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #171922;
+  background: var(--surface-2);
   overflow: hidden;
 }
 
 .history-drawer .history-item.active {
-  border-color: rgba(86, 72, 224, 0.55);
-  background: rgba(86, 72, 224, 0.1);
+  border-color: rgba(139, 133, 255, 0.45);
+  background: rgba(139, 133, 255, 0.1);
 }
 
 .history-drawer .history-load {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
+  /* Legacy .history-load uses align-items:center; force stretch so
+     time/preview stay left-aligned and ellipsis can clip cleanly. */
+  align-items: stretch;
+  justify-content: center;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 12px 12px 12px 14px;
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   text-align: left;
@@ -1236,27 +1332,57 @@ body.mode-logs #mobile-close-btn {
   font: inherit;
 }
 
+.history-drawer .history-load:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
 .history-drawer .history-time {
+  flex: 0 0 auto;
+  display: block;
+  width: 100%;
   font-size: 11px;
+  line-height: 1.3;
+  font-family: var(--mono);
   color: var(--text-muted);
+  text-align: left;
 }
 
 .history-drawer .history-preview {
+  flex: 0 1 auto;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--mono);
   font-size: 12px;
+  line-height: 1.4;
   color: #d7dae4;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .history-drawer .history-remove {
-  width: 36px;
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  /* Override legacy fixed height: 1.75rem so the control spans the row. */
+  height: auto;
+  min-height: 100%;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
   font-size: 16px;
+  line-height: 1;
+  padding: 0;
 }
 
 .history-drawer .history-remove:hover {
@@ -1427,15 +1553,34 @@ body.mode-logs #mobile-close-btn {
 }
 
 .logs-workspace .logs-key-field .btn-icon {
+  position: static;
+  top: auto;
+  right: auto;
+  transform: none;
   height: 30px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
+  min-width: 52px;
+  padding: 0 10px;
+  border: 1px solid var(--border-hover);
+  border-radius: 7px;
+  background: var(--surface-3);
+  color: var(--text);
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.logs-workspace .logs-key-field .btn-icon:hover {
+  color: var(--text);
+  background: var(--raised);
+  border-color: rgba(139, 133, 255, 0.45);
+}
+
+.logs-workspace .logs-key-field .key-row-actions {
+  gap: 6px;
 }
 
 .logs-workspace .lr-topbar-actions .btn,
@@ -1665,6 +1810,18 @@ body.mode-logs #mobile-close-btn {
   background: rgba(255, 138, 125, 0.08);
 }
 
+.logs-workspace .log-file-tab-close svg {
+  display: block;
+}
+
+.logs-workspace .lr-alert-dismiss.drawer-icon-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border: 0;
+  font-size: inherit;
+}
+
 .logs-workspace .log-file-tabs > .log-file-tab {
   height: 34px;
   padding: 0 12px;
@@ -1678,23 +1835,64 @@ body.mode-logs #mobile-close-btn {
   color: var(--text);
 }
 
-.logs-workspace #log-close-file-btn {
-  height: 32px;
-  padding: 0 12px;
+.logs-workspace #log-close-file-btn,
+.logs-workspace #log-clear-btn,
+.logs-workspace #log-filters-clear,
+.logs-workspace #log-clear-selected-btn,
+.logs-workspace #log-prev-btn,
+.logs-workspace #log-next-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+}
+
+.logs-workspace .drawer-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.logs-workspace #log-clear-btn:hover:not(:disabled),
+.logs-workspace #log-clear-selected-btn:hover:not(:disabled),
+.logs-workspace #log-close-file-btn:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: transparent;
 }
 
 .logs-workspace .log-group-remove {
-  width: auto;
-  min-width: 0;
-  height: 100%;
-  padding: 0 10px;
-  font-size: 12px;
-  font-weight: 500;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
   color: var(--muted);
+  align-self: center;
+  margin-right: 6px;
 }
 
 .logs-workspace .log-group-remove:hover {
-  color: var(--bad);
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: transparent;
+}
+
+.logs-workspace .log-group-remove svg {
+  display: block;
+}
+
+.logs-workspace .logs-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.logs-workspace .actions-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .logs-workspace .logs-sidebar,

@@ -115,8 +115,22 @@
                 </div>
                 <button type="button" class="btn" id="copy-btn" title="Copy JSON">Copy JSON</button>
                 <div class="jv-tree-actions" role="group" aria-label="Tree actions">
-                  <button type="button" class="btn" id="jv-expand-btn" title="Expand all">Expand</button>
-                  <button type="button" class="btn" id="jv-collapse-btn" title="Collapse all">Collapse</button>
+                  <button type="button" class="icon-btn" id="jv-expand-btn" title="Expand all" aria-label="Expand all">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="15 3 21 3 21 9" />
+                      <polyline points="9 21 3 21 3 15" />
+                      <line x1="21" y1="3" x2="14" y2="10" />
+                      <line x1="3" y1="21" x2="10" y2="14" />
+                    </svg>
+                  </button>
+                  <button type="button" class="icon-btn" id="jv-collapse-btn" title="Collapse all" aria-label="Collapse all">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="4 14 10 14 10 20" />
+                      <polyline points="20 10 14 10 14 4" />
+                      <line x1="14" y1="10" x2="21" y2="3" />
+                      <line x1="3" y1="21" x2="10" y2="14" />
+                    </svg>
+                  </button>
                 </div>
                 <div class="jv-menu">
                   <button type="button" class="icon-btn" id="jv-more-btn" title="More actions" aria-haspopup="menu" aria-expanded="false">⋮</button>
@@ -177,7 +191,14 @@
           <input type="file" id="log-file-input" accept=".txt,text/plain,.log" multiple hidden />
           <button type="button" class="btn" id="log-upload-btn">Upload</button>
           <button type="button" class="btn btn-primary" id="log-parse-btn" disabled>Parse</button>
-          <button type="button" class="btn btn-ghost" id="log-clear-btn" disabled>Clear</button>
+          <button type="button" class="drawer-icon-btn" id="log-clear-btn" title="Clear" aria-label="Clear" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+              <path d="M10 11v6M14 11v6" />
+              <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
+            </svg>
+          </button>
         </div>
       </header>
 
@@ -188,7 +209,12 @@
           <p class="lr-alert-text" id="logs-alert-text"></p>
         </div>
         <div class="lr-alert-actions" id="logs-alert-actions"></div>
-        <button type="button" class="lr-alert-dismiss" id="logs-alert-dismiss" aria-label="Dismiss">×</button>
+        <button type="button" class="lr-alert-dismiss drawer-icon-btn" id="logs-alert-dismiss" title="Dismiss" aria-label="Dismiss">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
 
       <div class="logs-main" id="logs-main">
@@ -290,7 +316,12 @@
                     <option value="all">Client</option>
                   </select>
                 </label>
-                <button type="button" class="btn btn-sm btn-ghost" id="log-filters-clear" title="Reset filters">Reset</button>
+                <button type="button" class="drawer-icon-btn" id="log-filters-clear" title="Reset filters" aria-label="Reset filters">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="1 4 1 10 7 10" />
+                    <path d="M3.51 15a9 9 0 102.13-9.36L1 10" />
+                  </svg>
+                </button>
               </div>
 
               <div class="log-select-bar" id="log-select-bar">
@@ -300,7 +331,12 @@
                 </label>
                 <span class="log-select-count" id="log-select-count">0</span>
                 <button type="button" class="btn btn-sm btn-primary" id="log-export-selected-btn" disabled>Export</button>
-                <button type="button" class="btn btn-sm btn-ghost" id="log-clear-selected-btn" disabled>Clear</button>
+                <button type="button" class="drawer-icon-btn" id="log-clear-selected-btn" title="Clear selection" aria-label="Clear selection" disabled>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
               </div>
 
               <details class="log-insights" id="log-insights">
@@ -322,12 +358,25 @@
           <section class="logs-detail lr-stage" id="logs-detail">
             <div class="logs-detail-head">
               <div class="logs-nav">
-                <button type="button" class="btn btn-sm" id="log-prev-btn" title="Previous (← or K)">←</button>
+                <button type="button" class="drawer-icon-btn" id="log-prev-btn" title="Previous (← or K)" aria-label="Previous entry">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
                 <span class="logs-nav-pos" id="log-nav-pos">0 / 0</span>
-                <button type="button" class="btn btn-sm" id="log-next-btn" title="Next (→ or J)">→</button>
+                <button type="button" class="drawer-icon-btn" id="log-next-btn" title="Next (→ or J)" aria-label="Next entry">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
               </div>
               <div class="actions actions-toolbar">
-                <button class="btn btn-sm btn-ghost" type="button" id="log-close-file-btn" hidden title="Close current log file">Close file</button>
+                <button class="drawer-icon-btn" type="button" id="log-close-file-btn" hidden title="Close current log file" aria-label="Close current log file">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
                 <button class="btn btn-sm" type="button" id="log-export-selected-detail-btn" disabled>Export</button>
                 <button class="btn btn-sm btn-success" type="button" id="log-copy-btn" title="Copy formatted entry JSON">Copy JSON</button>
                 <button class="btn btn-sm" type="button" id="log-copy-raw-btn" title="Copy original log block">Copy raw</button>
@@ -370,8 +419,20 @@
         <p class="history-drawer-subtitle">Click an entry to restore</p>
       </div>
       <div class="history-drawer-actions">
-        <button type="button" class="btn btn-sm btn-ghost" id="clear-history-btn" hidden>Clear all</button>
-        <button type="button" class="btn btn-ghost api-drawer-close" id="history-drawer-close" aria-label="Close">Close</button>
+        <button type="button" class="drawer-icon-btn" id="clear-history-btn" title="Clear all" aria-label="Clear all" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" />
+            <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
+          </svg>
+        </button>
+        <button type="button" class="drawer-icon-btn" id="history-drawer-close" title="Close" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
     </header>
     <div class="history-drawer-body custom-scroll" id="history-body">
@@ -385,7 +446,12 @@
         <h2 id="api-drawer-title">API routes</h2>
         <p class="api-drawer-subtitle">Frontend routes and the endpoints they call</p>
       </div>
-      <button type="button" class="btn btn-ghost api-drawer-close" id="api-drawer-close" aria-label="Close">Close</button>
+      <button type="button" class="drawer-icon-btn" id="api-drawer-close" title="Close" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
     </header>
     <div class="api-routes-search-wrap">
       <input type="search" id="api-routes-search" placeholder="Search by route, key or endpoint" aria-label="Search routes" autocomplete="off" />
